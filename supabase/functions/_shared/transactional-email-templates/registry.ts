@@ -12,6 +12,7 @@ import { template as orderWatchDigest } from './order-watch-digest.tsx'
 import { template as generationFailing } from './generation-failing.tsx'
 import { template as originalsPreviewSaved } from './originals-preview-saved.tsx'
 import { template as originalsPreviewReminder } from './originals-preview-reminder.tsx'
+import { template as socialQueueAlert } from './social-queue-alert.tsx'
 
 export interface TemplateEntry {
   component: (props: any) => React.ReactElement
@@ -35,4 +36,5 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'generation-failing': generationFailing,
   'originals-preview-saved': originalsPreviewSaved,
   'originals-preview-reminder': originalsPreviewReminder,
+  'social-queue-alert': socialQueueAlert,
 }

@@ -1,5 +1,12 @@
 # Roadmap
 
+## Daily social posting (2026-11-28)
+- [x] Queue Jerrod’s real Chente reaction video (Nov 29); admin playback and Meta dry-run passed
+- [x] Diagnose posting gap: finished-media queue exhausted Nov 19; add queue/stalled-post owner alerts (deployed, first email confirmed sent)
+- [x] Generate seven Kling photos and one 10-second Reel (128 Kling credits); three faithful edits accepted, four inaccurate edits replaced by original real photos
+- [ ] Second 10-second rabbit Reel — blocked by Kling insufficient credits; do not retry without user request after top-up
+- [x] Schedule one post per day Nov 29–Dec 7 at 16:00 UTC; Instagram with Facebook mirroring; nine-post admin queue and representative Meta dry-runs passed
+
 ## Done: conversion improvements (2026-11-22)
 - [x] Ship-by date only ("Crafted & ships by {date}", 8 business days, no delivery window) on preview/checkout + product page
 - [x] Second identical copy at 35% off ($39/$58/$90) — client toggle + server-side pricing in razorpay-checkout (deployed)

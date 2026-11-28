@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendAppEmail } from "../_shared/appEmail.ts";
+import { watchSocialQueue } from "../_shared/socialQueueWatch.ts";
 
 /**
  * Watches visitor preview generation for mass failures (e.g. exhausted AI
@@ -21,6 +22,13 @@ const corsHeaders = {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  // Independent of preview activity: an empty social queue must never go unnoticed.
+  try {
+    console.log('social queue health', JSON.stringify(await watchSocialQueue()));
+  } catch (error) {
+    console.error('social queue watchdog failed', error instanceof Error ? error.message : 'unknown');
+  }
 
   const admin = createClient(
     Deno.env.get("SUPABASE_URL")!,
