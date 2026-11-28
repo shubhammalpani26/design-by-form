@@ -4,7 +4,7 @@
 - [x] Queue Jerrod’s real Chente reaction video (Nov 29); admin playback and Meta dry-run passed
 - [x] Diagnose posting gap: finished-media queue exhausted Nov 19; add queue/stalled-post owner alerts (deployed, first email confirmed sent)
 - [x] Generate seven Kling photos and one 10-second Reel (128 Kling credits); three faithful edits accepted, four inaccurate edits replaced by original real photos
-- [ ] Second 10-second rabbit Reel — blocked by Kling insufficient credits; do not retry without user request after top-up
+- [x] Second rabbit Reel generated; owner rejected it for ads (do not use)
 - [x] Schedule one post per day Nov 29–Dec 7 at 16:00 UTC; Instagram with Facebook mirroring; nine-post admin queue and representative Meta dry-runs passed
 
 ## Done: conversion improvements (2026-11-22)
@@ -28,4 +28,7 @@
 - [x] Refresh outreach replies without sending, show recipients still needing a gift order versus placed orders, and include shipping IDs
 - [x] 43 tests passed; real admin desktop/mobile and 3D checks passed; temporary test records removed
 
-- [ ] New festive/holiday Kling ad concept showing people wanting the piece as a gift (awaiting concept pick; Chente/rabbit dropped)
+## Holiday Kling stories (2026-11-28)
+- [x] Generate and inspect three 15-second holiday drafts with Kling (450 credits), saved in Files; product-detail drift flagged, no ad creation or activation
+- [ ] Finish holiday ads — awaiting owner's review of drafts; do not regenerate without approval
+- [x] Review black-cat, pug and white-dog Reels and schedule December 8–10 at 16:00 UTC; all three Meta dry-runs accepted and admin queue read-back verified
