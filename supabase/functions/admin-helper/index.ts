@@ -259,7 +259,9 @@ Deno.serve(async (req) => {
       const { data, error } = await admin.from("admin_agent_messages").select("message").eq("helper", helper)
         .order("created_at", { ascending: true }).limit(400);
       if (error) throw error;
-      return json({ messages: (data ?? []).map((r) => r.message), notes: await notesOf(admin, helper) });
+      // Older replies were saved without an id; give them one so the chat can be resent.
+      const msgs = (data ?? []).map((r, i) => ({ ...r.message, id: r.message?.id || `restored-${i}` }));
+      return json({ messages: msgs, notes: await notesOf(admin, helper) });
     }
     if (body.action === "clear") {
       const { error } = await admin.from("admin_agent_messages").delete().eq("helper", helper);
@@ -307,13 +309,14 @@ ${notes.length ? notes.map((n) => `- [${n.id}] ${n.note}`).join("\n") : "- none 
     });
     const response = result.toUIMessageStreamResponse({
       originalMessages: messages,
+      generateMessageId: () => crypto.randomUUID(),
       sendReasoning: true,
       headers: corsHeaders,
       onError: (e) => (e instanceof Error ? e.message : String(e)),
       onFinish: async ({ responseMessage }) => {
         if (!responseMessage?.parts?.length) return;
         const { error } = await admin.from("admin_agent_messages")
-          .upsert({ helper, msg_id: responseMessage.id, role: "assistant", message: responseMessage }, { onConflict: "helper,msg_id" });
+          .upsert({ helper, msg_id: responseMessage.id || crypto.randomUUID(), role: "assistant", message: responseMessage }, { onConflict: "helper,msg_id" });
         if (error) console.error("save assistant message failed", error.message);
       },
     });
