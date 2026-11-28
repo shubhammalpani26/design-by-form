@@ -27,3 +27,5 @@
 - [x] Backfill confirmed outreach gifts, test permissions/calculations and verify real admin flow
 - [x] Refresh outreach replies without sending, show recipients still needing a gift order versus placed orders, and include shipping IDs
 - [x] 43 tests passed; real admin desktop/mobile and 3D checks passed; temporary test records removed
+
+- [ ] New festive/holiday Kling ad concept showing people wanting the piece as a gift (awaiting concept pick; Chente/rabbit dropped)
