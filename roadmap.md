@@ -1,5 +1,10 @@
 # Roadmap
 
+## Reusable store display (2026-11-29)
+- [x] Create Letter countertop design (also prints on A4 using Fit) with real sculpture photos and uploaded QR
+- [x] Add editable PDF promo-code field and reusable PowerPoint design; changing printed text does not create a checkout code
+- [x] Inspect PDF and rendered PowerPoint, remove background remnants/automatic shadows, and decode finished QR successfully
+
 ## Daily social posting (2026-11-28)
 - [x] Queue Jerrod’s real Chente reaction video (Nov 29); admin playback and Meta dry-run passed
 - [x] Diagnose posting gap: finished-media queue exhausted Nov 19; add queue/stalled-post owner alerts (deployed, first email confirmed sent)
@@ -30,5 +35,5 @@
 
 ## Holiday Kling stories (2026-11-28)
 - [x] Generate and inspect three 15-second holiday drafts with Kling (450 credits), saved in Files; product-detail drift flagged, no ad creation or activation
-- [ ] Finish holiday ads — awaiting owner's review of drafts; do not regenerate without approval
+- [x] Holiday drafts rejected by owner; no ads created, no regeneration authorised
 - [x] Review black-cat, pug and white-dog Reels and schedule December 8–10 at 16:00 UTC; all three Meta dry-runs accepted and admin queue read-back verified
