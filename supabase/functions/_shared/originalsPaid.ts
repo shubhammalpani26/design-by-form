@@ -2,6 +2,11 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { sendAppEmail } from "./appEmail.ts";
 import { actualWeightLabel } from "./originalsWeight.ts";
 import { sendMetaEvent, type MetaTracking } from "./metaCapi.ts";
+import { notifyReferralSale } from "./referralSaleEmail.ts";
+import { sendTemplateEmail } from "./transactional-email-templates/send-email.ts";
+
+const sendPartnerSale = (recipient: string, templateData: Record<string, unknown>, idempotencyKey: string) =>
+  sendTemplateEmail("referral-sale-earned", recipient, { templateData, idempotencyKey });
 
 /**
  * Server-side Purchase for Meta, once per paid group. event_id = first order
@@ -120,6 +125,8 @@ export async function markOriginalsPaid(
 
   if (!claimed?.length) {
     console.log("Provider order already fulfilled:", providerOrderId);
+    // Retry only this notification; never repeat production or promo redemption.
+    await notifyReferralSale(admin, providerOrderId, sendPartnerSale);
     return;
   }
 
@@ -144,6 +151,8 @@ export async function markOriginalsPaid(
     body: { order_id: claimed[0].id },
   });
   if (prodErr) console.error("originals-model kickoff failed:", prodErr);
+  // A send failure lets the signed webhook retry, without undoing payment or production.
+  await notifyReferralSale(admin, providerOrderId, sendPartnerSale);
 }
 
 export async function markOriginalsFailed(providerOrderId: string) {

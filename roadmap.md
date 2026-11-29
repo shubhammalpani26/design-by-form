@@ -1,5 +1,10 @@
 # Roadmap
 
+## Partner sale emails (2026-11-29)
+- [x] Add a paid-order partner email with sale commission, month-to-date earnings/orders, delivery breakdown and net payable from completed months
+- [x] Derive recipients from the ledger, exclude free/test/void orders, dedupe each basket, keep payment and manufacturing unchanged
+- [x] 35 calculation/notification tests passed; payment handlers deployed; live protected email preview checked on desktop/mobile without sending partners test emails or charging an order
+
 ## Reusable store display (2026-11-29)
 - [x] Replace unclear display photos with the website’s NYRA/NALAA studio photograph in revised printable and editable files; inspect both versions and verify QR/promo field
 - [x] Create Letter countertop design (also prints on A4 using Fit) with real sculpture photos and uploaded QR
