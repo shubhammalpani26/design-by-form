@@ -932,6 +932,31 @@ async function publishFacebookDue() {
 
 /* --------------------------------- entry --------------------------------- */
 
+/** Removes a published post from Instagram + Facebook and returns it to the queue as a draft. */
+async function unpublishRow(row: { id: string; ig_media_id: string | null; fb_post_id: string | null }) {
+  const creds = await metaCreds();
+  const out: Record<string, { status: number; body: string }> = {};
+  for (const [k, id] of [["instagram", row.ig_media_id], ["facebook", row.fb_post_id]] as const) {
+    if (!id) continue;
+    const r = await fetch(`https://graph.facebook.com/v21.0/${id}?access_token=${encodeURIComponent(creds.pageToken)}`, { method: "DELETE" });
+    out[k] = { status: r.status, body: (await r.text()).slice(0, 300) };
+  }
+  const ok = (!row.ig_media_id || out.instagram?.status === 200) && (!row.fb_post_id || out.facebook?.status === 200);
+  await admin.from("social_scheduled_posts").update(ok
+    ? { status: "draft", ig_media_id: null, fb_post_id: null, fb_status: "pending", published_at: null, attempts: 0, fb_attempts: 0, last_error: null }
+    : { last_error: `unpublish failed: ${JSON.stringify(out).slice(0, 400)}` }).eq("id", row.id);
+  return { ok, ...out };
+}
+
+/** Admins request a takedown by setting last_error = 'unpublish_requested' on a published row. */
+async function unpublishRequested() {
+  const { data } = await admin.from("social_scheduled_posts")
+    .select("id, ig_media_id, fb_post_id").eq("status", "published").eq("last_error", "unpublish_requested").limit(3);
+  const results = [];
+  for (const row of data ?? []) results.push(await unpublishRow(row as { id: string; ig_media_id: string | null; fb_post_id: string | null }));
+  return results;
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
@@ -964,6 +989,25 @@ Deno.serve(async (req) => {
         return json({ error: (e as Error).message }, 400);
       }
       return json(await organicInsights(creds));
+    }
+
+    // Admin-only: take a published post down from Instagram + Facebook and put it back in
+    // the queue as an undated draft, so it can be rescheduled later.
+    if (action === "unpublish") {
+      const token = req.headers.get("Authorization")?.replace("Bearer ", "") ?? "";
+      const { data: userData } = await admin.auth.getUser(token);
+      const uid = userData?.user?.id;
+      if (!uid) return json({ error: "Unauthorized" }, 401);
+      const { data: isAdmin } = await admin.rpc("has_role", { _user_id: uid, _role: "admin" });
+      if (isAdmin !== true) return json({ error: "Forbidden" }, 403);
+      if (!postId) return json({ error: "postId required" }, 400);
+      const { data: row } = await admin
+        .from("social_scheduled_posts")
+        .select("id, ig_media_id, fb_post_id")
+        .eq("id", postId)
+        .maybeSingle();
+      if (!row) return json({ error: "Post not found" }, 404);
+      return json(await unpublishRow(row));
     }
 
     if (action === "publish_now" || action === "dry_run") {
@@ -1049,6 +1093,8 @@ Deno.serve(async (req) => {
 
     // Publishing does not consume AI credits. Always release one approved creative,
     // even when the generation probe keeps the AI circuit paused.
+    const unpublished = await unpublishRequested();
+    if (unpublished.length) console.log("unpublished", JSON.stringify(unpublished));
     const publishedResult = await publishDue();
     let facebook = 0;
     try {
