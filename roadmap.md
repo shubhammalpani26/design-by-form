@@ -1,6 +1,7 @@
 # Roadmap
 
 ## Reusable store display (2026-11-29)
+- [x] Replace unclear display photos with the website’s NYRA/NALAA studio photograph in revised printable and editable files; inspect both versions and verify QR/promo field
 - [x] Create Letter countertop design (also prints on A4 using Fit) with real sculpture photos and uploaded QR
 - [x] Add editable PDF promo-code field and reusable PowerPoint design; changing printed text does not create a checkout code
 - [x] Inspect PDF and rendered PowerPoint, remove background remnants/automatic shadows, and decode finished QR successfully
