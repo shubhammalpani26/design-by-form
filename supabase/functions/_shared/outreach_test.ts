@@ -1,7 +1,7 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import {
   classifyReply, emailHtml, rawEmail, splitForPhoto, ensureFirst30, ensureBusinessShare, ensurePartnerShare, BUSINESS_SHARE_LINE, CREATOR_SHARE_LINE, etToUtc, finalizeBody, FIRST30_LINE, nextSendSlot, normalizeEmail, OPT_OUT_LINE,
-  remainingToday, splitBatch, waveTimes, findTargets, isCheckableUrl, emailOnPage,
+  remainingToday, splitBatch, waveTimes, findTargets, isCheckableUrl, emailOnPage, storeFirstEmail,
 } from "./outreach.ts";
 
 const etHour = (d: Date) =>
@@ -181,4 +181,23 @@ Deno.test("care categories: silhouette link and no commission line", async () =>
   }
   if (!m.trackedLink("pet_shops").includes("pet-portrait-sculpture")) throw new Error("other");
   if (!m.ensurePartnerShare("Hi", false, "pet_shops").includes(m.BUSINESS_SHARE_LINE)) throw new Error("biz");
+});
+
+for (const slug of ["pet_boutiques", "memorial_stores"]) {
+  Deno.test(`${slug} first contact rejects commercial offers and preserves sample and hook`, () => {
+    const source = `Hi team,\n\nYour pet care work caught my eye.\n\nI'd love to send a free sample. You get a code and 5% off.\n\n${BUSINESS_SHARE_LINE}\n\nBulk pricing is available.\n\nAn affiliate program with twenty percent commission.\n\nReply with a pet photo and delivery address.`;
+    const result = storeFirstEmail("20% commission for your shop", source, slug);
+    assert(!/\d|%|discount|commission|payout|affiliate|\bcode\b|bulk|pricing|paypal/i.test(result.subject + result.body));
+    assert(result.body.includes("free sample"));
+    assert(result.body.includes("Your pet care work caught my eye."));
+    assert(result.body.includes("pet photo and delivery address"));
+    assertEquals(storeFirstEmail(result.subject, result.body, slug), result);
+    assertEquals(ensureBusinessShare(source, true, slug), result.body);
+  });
+}
+
+Deno.test("vet first contact remains unchanged and receives no store invitation", () => {
+  const body = "Hi team,\n\nA complimentary memorial sample.\n\nNyzora handles modelling, remakes and customer care.\n\nReply with a photo and delivery address.";
+  assertEquals(storeFirstEmail("A sample", body, "vet_groomers"), { subject: "A sample", body });
+  assertEquals(ensurePartnerShare(body, false, "vet_groomers"), body);
 });

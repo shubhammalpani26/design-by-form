@@ -8,7 +8,7 @@ import { requireCaller } from "../_shared/requireCaller.ts";
 import { authenticateCronRequest } from "../_shared/cron-auth.ts";
 import { PIECES_PHOTO_ALT, PIECES_PHOTO_CAPTION, PIECES_PHOTO_CID, PIECES_PHOTO_JPEG_B64 } from "../_shared/outreachPhoto.ts";
 import {
-  classifyReply, ensureFirst30, ensurePartnerShare, isCareCategory, BUSINESS_SHARE_LINE, CREATOR_SHARE_LINE, etDayStart, finalizeBody, MAX_DAILY_TOTAL, nextSendSlot, normalizeEmail, rawEmail,
+  classifyReply, ensureFirst30, ensurePartnerShare, isCareCategory, isSampleFirstStore, storeFirstEmail, BUSINESS_SHARE_LINE, CREATOR_SHARE_LINE, etDayStart, finalizeBody, MAX_DAILY_TOTAL, nextSendSlot, normalizeEmail, rawEmail,
   remainingToday, splitBatch, trackedLink, waveTimes, emailOnPage, findTargets, isCheckableUrl,
   followupEmail, followupReady, FOLLOWUP_AFTER_DAYS,
 } from "../_shared/outreach.ts";
@@ -148,6 +148,15 @@ async function sendDue(admin: Admin) {
     const c = rows[i];
     try {
       if (!c.subject || !c.body) throw new GmailError(400, "Email has no text");
+      if (isSampleFirstStore(c.category_slug)) {
+        const first = storeFirstEmail(c.subject, c.body, c.category_slug);
+        c.subject = first.subject;
+        c.body = finalizeBody(first.body);
+        const { error: saveError } = await admin.from("outreach_contacts").update({
+          subject: c.subject, body: c.body,
+        }).eq("id", c.id).eq("status", "sending");
+        if (saveError) throw saveError;
+      }
       const r = await gmail("POST", "/messages/send", { raw: rawEmail(c.email, c.subject, c.body, PIECES_PHOTO) });
       await admin.from("outreach_contacts").update({
         status: "sent", sent_at: new Date().toISOString(), gmail_message_id: r.id ?? null,
@@ -204,8 +213,8 @@ async function sendFollowupsDue(admin: Admin) {
   for (let i = 0; i < rows.length; i++) {
     const c = rows[i];
     try {
-      // Regenerate care notes at send time too: queued text may predate the care wording.
-      if (isCareCategory(c.category_slug)) {
+      // Keep care wording and the no-commercial-terms-until-reply rule in old queues.
+      if (isCareCategory(c.category_slug) || isSampleFirstStore(c.category_slug)) {
         const f = followupEmail(c, false, c.category_slug);
         c.followup_subject = f.subject;
         c.followup_body = f.body;
@@ -281,6 +290,13 @@ For CARE partners (category marked "care": veterinary clinics, groomers, mobile 
   3. Ask, in one sentence: reply with a photo of the pet they'd like made and the delivery address to send their sample.
   NEVER mention commission, affiliate, referral codes, discounts, percentages, earnings or payouts. No urgency.
 
+For STORES (pet_boutiques and memorial_stores), override ALL commercial business instructions above:
+  Lead with a complimentary custom sample made from a pet photo, no commitment. For memorial_stores keep the thoughtful memorial-sample and zero-admin care wording above.
+  Add just one soft line: "We also have a partner program for shops, happy to share details."
+  Ask for a pet photo, pet name and delivery address (memorial_stores: pet photo and sample delivery address).
+  NO numbers, prices, discounts, commissions, percentages, payouts, earnings, affiliate terms, codes or bulk pricing anywhere in the subject or body. These details are shared only after they reply. No urgency.
+  vet_groomers are NOT stores: leave their care instructions unchanged, with no partner-program line.
+
 Both:
 - If "detail" is given, use it as the hook; it is already verified, do not look anything else up.
 - Put the link given for that person exactly once, as the LAST paragraph, on its own line after "More pieces:".
@@ -305,7 +321,9 @@ async function draftChunk(req: Request, admin: Admin) {
       c.state && `state: ${c.state}`, c.followers && `followers: ${c.followers}`,
       c.personal_detail && `detail: ${c.personal_detail}`, c.website && `website: ${c.website}`,
     ].filter(Boolean).join("; ");
-    return `LINE ${i + 1}\ncategory: ${cat?.name ?? c.category_slug} (${isCareCategory(c.category_slug) ? "care" : cat?.kind ?? "business"})\noffer: ${isCareCategory(c.category_slug) ? "complimentary custom memorial sculpture sample (no commission talk)" : cat?.offer ?? ""}\nlink: ${trackedLink(c.category_slug)}\nwhat we know: ${known || "very little"}`;
+    const offer = isCareCategory(c.category_slug) ? "complimentary custom memorial sculpture sample (no commercial terms)"
+      : isSampleFirstStore(c.category_slug) ? "complimentary custom display sample (no commercial terms)" : cat?.offer ?? "";
+    return `LINE ${i + 1}\ncategory: ${cat?.name ?? c.category_slug} [${c.category_slug}] (${isCareCategory(c.category_slug) ? "care" : cat?.kind ?? "business"})\noffer: ${offer}\nlink: ${trackedLink(c.category_slug)}\nwhat we know: ${known || "very little"}`;
   });
 
   const out = await generateStructured(
@@ -323,8 +341,9 @@ async function draftChunk(req: Request, admin: Admin) {
     const kind = catBy.get(c.category_slug)?.kind ?? "business";
     body = ensurePartnerShare(body, kind === "creator", c.category_slug);
     body = ensureFirst30(body, kind === "creator");
+    const first = storeFirstEmail(e.subject.trim(), body, c.category_slug);
     await admin.from("outreach_contacts").update({
-      status: "drafted", subject: e.subject.trim().slice(0, 120), body: finalizeBody(body),
+      status: "drafted", subject: first.subject.slice(0, 120), body: finalizeBody(first.body),
       drafted_at: new Date().toISOString(), last_error: null,
     }).eq("id", c.id).eq("status", "selected");
     drafted++;

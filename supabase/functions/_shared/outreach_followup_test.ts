@@ -56,7 +56,9 @@ for (const category of ["vet_groomers", "memorial_stores"]) {
     const f = followupEmail({ subject: "A sample?", body: "Hi team,\n\nOld shop offer." }, false, category);
     const links = f.body.match(/https?:\/\/\S+/g) ?? [];
     assertEquals(links.length, 1);
-    const link = new URL(links[0]);
+    const firstLink = links[0];
+    assert(firstLink);
+    const link = new URL(firstLink);
     assertEquals(`${link.origin}${link.pathname}`, CARE_PAGE);
     assertEquals(link.searchParams.get("utm_campaign"), category);
   });
@@ -72,4 +74,11 @@ Deno.test("follow-up threads under the first email", () => {
   const text = atob(raw.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((raw.length + 3) % 4));
   assert(text.includes("In-Reply-To: <abc@mail.gmail.com>"));
   assert(text.includes("References: <abc@mail.gmail.com>"));
+});
+
+Deno.test("pet boutique follow-up does not disclose commercial terms before a reply", () => {
+  const f = followupEmail({ subject: "A sample?", body: "Hi team,\n\nOld 20% commission offer." }, false, "pet_boutiques");
+  assert(!/\d|%|commission|affiliate|discount|referral|earnings|payout|\bcode\b|bulk pricing/i.test(f.body));
+  assert(f.body.includes("complimentary custom display sample"));
+  assert(f.body.includes("pet photo, its name and your delivery address"));
 });

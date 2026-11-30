@@ -21,8 +21,8 @@ export function ensureFirst30(body: string, isCreator: boolean): string {
 }
 // One partner program: creators and businesses both earn a fixed share of every
 // order placed with their own code (more on Statement), and their buyers get a
-// discount (creators' followers 10%, shops' customers 5%). Both tiers are stated
-// up front so there's no "what's the catch" and nothing changes after they reply.
+// discount (creators' followers 10%, shops' customers 5%). Store terms are shared
+// only after a reply; creators still receive the terms up front.
 export const PARTNER_SHARE_PCT = 20;
 export const PARTNER_STATEMENT_SHARE_PCT = 30;
 export const CREATOR_FOLLOWER_DISCOUNT_PCT = 10;
@@ -40,10 +40,34 @@ export const CREATOR_SHARE_LINE =
 export const CARE_CATEGORIES = new Set(["vet_groomers", "memorial_stores"]);
 export const isCareCategory = (slug?: string | null) => !!slug && CARE_CATEGORIES.has(slug);
 export const CARE_PAGE = "https://nyzora.ai/originals/pet-silhouette-keepsake";
+export const isSampleFirstStore = (slug?: string | null) => slug === "pet_boutiques" || slug === "memorial_stores";
+export const STORE_PROGRAM_LINE = "We also have a partner program for shops, happy to share details.";
+// First store contact must contain neither financial terms nor numeric offers.
+const STORE_COMMERCIAL = /\d|[%$£€]|\b(?:discounts?|commissions?|percent(?:age)?s?|payouts?|pay(?:ment|ments)?|paid|earn(?:ing|ings)?|affiliate|referral|codes?|bulk|pricing|bank transfer|paypal)\b/i;
+
+/** Also guards old queued first emails without researching or redrafting them. */
+export function storeFirstEmail(subject: string, body: string, categorySlug?: string | null) {
+  if (!isSampleFirstStore(categorySlug)) return { subject, body };
+  const clean = body.split(/\n{2,}/).map((p) => {
+    // Exempt only a bare tracking URL, not commercial text beside a link.
+    return p.split("\n").map((line) => /^https:\/\/\S+$/.test(line.trim()) ? line
+      : line.split(/(?<=[.!?])\s+/).filter((sentence) =>
+        !STORE_COMMERCIAL.test(sentence) && !/partner program/i.test(sentence)
+      ).join(" ")
+    ).filter(Boolean).join("\n");
+  }).filter((p) => p.trim());
+  const tail = clean.findIndex((p) => /https:\/\/|^Shubham\b/i.test(p));
+  clean.splice(tail < 0 ? clean.length : tail, 0, STORE_PROGRAM_LINE);
+  return {
+    subject: STORE_COMMERCIAL.test(subject) ? "A complimentary sample for your team?" : subject,
+    body: clean.join("\n\n").trim(),
+  };
+}
 
 /** Every outreach email states its group's partner terms exactly once, replacing any garbled version.
  * Care categories get no terms; any commission paragraph the writer produced is removed. */
 export function ensurePartnerShare(body: string, isCreator: boolean, categorySlug?: string | null): string {
+  if (isSampleFirstStore(categorySlug)) return storeFirstEmail("", body, categorySlug).body;
   if (isCareCategory(categorySlug)) {
     return body.split(/\n{2,}/).filter((p) => !/\d+\s*%|commission|affiliate/i.test(p)).join("\n\n").trim();
   }
@@ -369,6 +393,13 @@ export function followupEmail(
       "Just gently following up on my note about a complimentary custom memorial sculpture sample, made from a photo of a pet of your choice.",
       "Nyzora handles the custom modelling, production, remakes and customer care directly with families, so there is no admin for your team.",
       "If a sample would be helpful, just reply with a photo of the pet you'd like made and the delivery address to send your sample.",
+      `More pieces:\n${trackedLink(categorySlug ?? "")}`,
+    ];
+  } else if (isSampleFirstStore(categorySlug)) {
+    paras = [
+      "Just following up on my note about a complimentary custom display sample for your shop, made from a photo of a pet of your choice.",
+      STORE_PROGRAM_LINE,
+      "If you'd like one, just reply with a pet photo, its name and your delivery address.",
       `More pieces:\n${trackedLink(categorySlug ?? "")}`,
     ];
   } else if (isCreator) {
