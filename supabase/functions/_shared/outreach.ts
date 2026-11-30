@@ -36,8 +36,17 @@ export const BUSINESS_SHARE_LINE =
 export const CREATOR_SHARE_LINE =
   `You'd also get your own code: your followers get ${CREATOR_FOLLOWER_DISCOUNT_PCT}% off, and ${PARTNER_SHARE_PCT}% of every order goes to you, or ${PARTNER_STATEMENT_SHARE_PCT}% on our largest Statement piece.`;
 
-/** Every outreach email states its group's partner terms exactly once, replacing any garbled version. */
-export function ensurePartnerShare(body: string, isCreator: boolean): string {
+/** Vet/groomer and memorial outreach offers a care sample, never retail commission terms. */
+export const CARE_CATEGORIES = new Set(["vet_groomers", "memorial_stores"]);
+export const isCareCategory = (slug?: string | null) => !!slug && CARE_CATEGORIES.has(slug);
+export const CARE_PAGE = "https://nyzora.ai/originals/pet-silhouette-keepsake";
+
+/** Every outreach email states its group's partner terms exactly once, replacing any garbled version.
+ * Care categories get no terms; any commission paragraph the writer produced is removed. */
+export function ensurePartnerShare(body: string, isCreator: boolean, categorySlug?: string | null): string {
+  if (isCareCategory(categorySlug)) {
+    return body.split(/\n{2,}/).filter((p) => !/\d+\s*%|commission|affiliate/i.test(p)).join("\n\n").trim();
+  }
   const discount = isCreator ? CREATOR_FOLLOWER_DISCOUNT_PCT : BUSINESS_CUSTOMER_DISCOUNT_PCT;
   const line = isCreator ? CREATOR_SHARE_LINE : BUSINESS_SHARE_LINE;
   const paras = body.split(/\n{2,}/);
@@ -52,8 +61,8 @@ export function ensurePartnerShare(body: string, isCreator: boolean): string {
 }
 
 /** @deprecated use ensurePartnerShare */
-export function ensureBusinessShare(body: string, isBusiness: boolean): string {
-  return isBusiness ? ensurePartnerShare(body, false) : body;
+export function ensureBusinessShare(body: string, isBusiness: boolean, categorySlug?: string | null): string {
+  return isBusiness ? ensurePartnerShare(body, false, categorySlug) : body;
 }
 export const PET_PAGE = "https://nyzora.ai/originals/pet-portrait-sculpture";
 
@@ -66,7 +75,8 @@ export function normalizeEmail(v: unknown): string | null {
 }
 
 export function trackedLink(categorySlug: string): string {
-  return `${PET_PAGE}?utm_source=email&utm_medium=outreach&utm_campaign=${encodeURIComponent(categorySlug)}`;
+  const page = isCareCategory(categorySlug) ? CARE_PAGE : PET_PAGE;
+  return `${page}?utm_source=email&utm_medium=outreach&utm_campaign=${encodeURIComponent(categorySlug)}`;
 }
 
 // ---------------------------------------------------------------- time (ET)

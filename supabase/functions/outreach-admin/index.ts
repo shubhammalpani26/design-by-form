@@ -8,7 +8,7 @@ import { requireCaller } from "../_shared/requireCaller.ts";
 import { authenticateCronRequest } from "../_shared/cron-auth.ts";
 import { PIECES_PHOTO_ALT, PIECES_PHOTO_CAPTION, PIECES_PHOTO_CID, PIECES_PHOTO_JPEG_B64 } from "../_shared/outreachPhoto.ts";
 import {
-  classifyReply, ensureFirst30, ensurePartnerShare, BUSINESS_SHARE_LINE, CREATOR_SHARE_LINE, etDayStart, finalizeBody, MAX_DAILY_TOTAL, nextSendSlot, normalizeEmail, rawEmail,
+  classifyReply, ensureFirst30, ensurePartnerShare, isCareCategory, BUSINESS_SHARE_LINE, CREATOR_SHARE_LINE, etDayStart, finalizeBody, MAX_DAILY_TOTAL, nextSendSlot, normalizeEmail, rawEmail,
   remainingToday, splitBatch, trackedLink, waveTimes, emailOnPage, findTargets, isCheckableUrl,
   followupEmail, followupReady, FOLLOWUP_AFTER_DAYS,
 } from "../_shared/outreach.ts";
@@ -264,7 +264,15 @@ For BUSINESSES, after the hook (product first, terms after):
   3. Ask, in one sentence: reply with a photo of a pet they'd like made, its name, and the delivery address for the shop.
   No urgency of any kind. No other fine print — that comes later when they reply.
 
+For CARE partners (category marked "care": veterinary clinics, groomers, mobile hospice vets, pet memorial services), REPLACE the business steps above with:
+  Tone: a thoughtful, professional founder note; calm and respectful, never salesy.
+  1. Offer a complimentary custom memorial sculpture sample, made from a photo of a pet of their choice.
+  2. One sentence: Nyzora handles all the custom modelling, production, remakes and customer care directly with families, so there is zero admin for their team.
+  3. Ask, in one sentence: reply with a photo of the pet they'd like made and the delivery address to send their sample.
+  NEVER mention commission, affiliate, referral codes, discounts, percentages, earnings or payouts. No urgency.
+
 Both:
+- If "detail" is given, use it as the hook; it is already verified, do not look anything else up.
 - Put the link given for that person exactly once, as the LAST paragraph, on its own line after "More pieces:".
 - Never mention AI, artificial intelligence, 3D printing, or generated images. Never write as if anyone is grieving; keep it a celebration of pets. Memorial businesses are partners, not bereaved customers.
 - Do NOT add a sign-off, signature, or opt-out line — they are added automatically.
@@ -287,7 +295,7 @@ async function draftChunk(req: Request, admin: Admin) {
       c.state && `state: ${c.state}`, c.followers && `followers: ${c.followers}`,
       c.personal_detail && `detail: ${c.personal_detail}`, c.website && `website: ${c.website}`,
     ].filter(Boolean).join("; ");
-    return `LINE ${i + 1}\ncategory: ${cat?.name ?? c.category_slug} (${cat?.kind ?? "business"})\noffer: ${cat?.offer ?? ""}\nlink: ${trackedLink(c.category_slug)}\nwhat we know: ${known || "very little"}`;
+    return `LINE ${i + 1}\ncategory: ${cat?.name ?? c.category_slug} (${isCareCategory(c.category_slug) ? "care" : cat?.kind ?? "business"})\noffer: ${isCareCategory(c.category_slug) ? "complimentary custom memorial sculpture sample (no commission talk)" : cat?.offer ?? ""}\nlink: ${trackedLink(c.category_slug)}\nwhat we know: ${known || "very little"}`;
   });
 
   const out = await generateStructured(
@@ -303,7 +311,7 @@ async function draftChunk(req: Request, admin: Admin) {
     const link = trackedLink(c.category_slug);
     if (!body.includes(link)) body = `${body}\n\nYou can see the pieces here:\n${link}`;
     const kind = catBy.get(c.category_slug)?.kind ?? "business";
-    body = ensurePartnerShare(body, kind === "creator");
+    body = ensurePartnerShare(body, kind === "creator", c.category_slug);
     body = ensureFirst30(body, kind === "creator");
     await admin.from("outreach_contacts").update({
       status: "drafted", subject: e.subject.trim().slice(0, 120), body: finalizeBody(body),

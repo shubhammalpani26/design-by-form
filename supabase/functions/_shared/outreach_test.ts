@@ -171,3 +171,14 @@ Deno.test("real outreach photo stays small", async () => {
   const { PIECES_PHOTO_JPEG_B64 } = await import("./outreachPhoto.ts");
   assert(PIECES_PHOTO_JPEG_B64.length * 0.75 < 100_000);
 });
+
+Deno.test("care categories: silhouette link and no commission line", async () => {
+  const m = await import("./outreach.ts");
+  for (const slug of ["vet_groomers", "memorial_stores"]) {
+    if (!m.trackedLink(slug).startsWith("https://nyzora.ai/originals/pet-silhouette-keepsake?")) throw new Error(slug);
+    const out = m.ensurePartnerShare("Hi team,\n\nA sample for you.\n\nYou get 20% of every order.", false, slug);
+    if (out.includes("%") || out.includes(m.BUSINESS_SHARE_LINE)) throw new Error("terms kept");
+  }
+  if (!m.trackedLink("pet_shops").includes("pet-portrait-sculpture")) throw new Error("other");
+  if (!m.ensurePartnerShare("Hi", false, "pet_shops").includes(m.BUSINESS_SHARE_LINE)) throw new Error("biz");
+});
