@@ -1,5 +1,5 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
-import { followupEmail, followupReady, petNameFrom, rawEmail, OPT_OUT_LINE } from "./outreach.ts";
+import { followupEmail, followupReady, petNameFrom, rawEmail, OPT_OUT_LINE, CARE_PAGE } from "./outreach.ts";
 
 const now = new Date("2026-11-24T15:00:00Z");
 const base = {
@@ -50,6 +50,22 @@ Deno.test("pet name is only taken from a real name", () => {
   assertEquals(petNameFrom("a free sculpture of your pet"), null);
   assertEquals(petNameFrom("A little sculpture of Shaylee Rose?"), "Shaylee Rose");
 });
+
+for (const category of ["vet_groomers", "memorial_stores"]) {
+  Deno.test(`${category} follow-up links only to the care sample page`, () => {
+    const f = followupEmail({ subject: "A sample?", body: "Hi team,\n\nOld shop offer." }, false, category);
+    const links = f.body.match(/https?:\/\/\S+/g) ?? [];
+    assertEquals(links.length, 1);
+    const link = new URL(links[0]);
+    assertEquals(`${link.origin}${link.pathname}`, CARE_PAGE);
+    assertEquals(link.searchParams.get("utm_campaign"), category);
+  });
+
+  Deno.test(`${category} follow-up excludes all commercial terms even with an old shop offer`, () => {
+    const f = followupEmail({ subject: "A sample?", body: "Hi team,\n\n20% commission, 30% on Statement, affiliate code and 5% discount." }, true, category);
+    assert(!/%|commission|affiliate|discount|referral|earnings|payout|code\b/i.test(f.body));
+  });
+}
 
 Deno.test("follow-up threads under the first email", () => {
   const raw = rawEmail("a@b.com", "Re: Hi", "Hi", undefined, "<abc@mail.gmail.com>");

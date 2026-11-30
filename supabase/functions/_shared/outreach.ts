@@ -354,9 +354,9 @@ export function petNameFrom(body: string | null): string | null {
   return m && !NOT_A_NAME.test(m[1].split(" ")[0]) ? m[1] : null;
 }
 
-/** Short reply in the same thread: hook, (photo goes here), current terms, the ask. Same Re: subject. */
+/** Short same-thread reply: care sample for clinics/memorial services, partner terms otherwise. */
 export function followupEmail(
-  first: { subject: string | null; body: string | null }, isCreator: boolean,
+  first: { subject: string | null; body: string | null }, isCreator: boolean, categorySlug?: string | null,
 ): { subject: string; body: string } {
   const original = (first.body ?? "").replace(/\r\n/g, "\n").trim();
   const firstPara = original.split(/\n{2,}/)[0]?.trim() ?? "";
@@ -364,7 +364,14 @@ export function followupEmail(
   const subj = (first.subject ?? "").trim() || "A little gift for you";
   const subject = /^re:/i.test(subj) ? subj : `Re: ${subj}`;
   let paras: string[];
-  if (isCreator) {
+  if (isCareCategory(categorySlug)) {
+    paras = [
+      "Just gently following up on my note about a complimentary custom memorial sculpture sample, made from a photo of a pet of your choice.",
+      "Nyzora handles the custom modelling, production, remakes and customer care directly with families, so there is no admin for your team.",
+      "If a sample would be helpful, just reply with a photo of the pet you'd like made and the delivery address to send your sample.",
+      `More pieces:\n${trackedLink(categorySlug ?? "")}`,
+    ];
+  } else if (isCreator) {
     const pet = petNameFrom(original);
     // Older creator emails offered 10% + 10%; the better terms are a real reason to write again.
     const hadCurrentTerms = original.includes(`${PARTNER_SHARE_PCT}% of every order`);

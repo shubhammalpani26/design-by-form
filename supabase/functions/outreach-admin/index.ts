@@ -204,6 +204,16 @@ async function sendFollowupsDue(admin: Admin) {
   for (let i = 0; i < rows.length; i++) {
     const c = rows[i];
     try {
+      // Regenerate care notes at send time too: queued text may predate the care wording.
+      if (isCareCategory(c.category_slug)) {
+        const f = followupEmail(c, false, c.category_slug);
+        c.followup_subject = f.subject;
+        c.followup_body = f.body;
+        const { error: saveError } = await admin.from("outreach_contacts").update({
+          followup_subject: f.subject, followup_body: f.body,
+        }).eq("id", c.id).eq("followup_status", "sending");
+        if (saveError) throw saveError;
+      }
       if (!c.followup_subject || !c.followup_body || !c.gmail_thread_id) throw new GmailError(400, "Follow-up has no text or thread");
       const orig = await gmail("GET", `/messages/${c.gmail_message_id}?format=metadata&metadataHeaders=Message-ID&fields=payload/headers`);
       const msgId = (orig.payload?.headers ?? []).find((h: any) => h.name?.toLowerCase() === "message-id")?.value ?? null;
@@ -561,7 +571,7 @@ Deno.serve(async (req) => {
       for (const r of ready) readyBy[r.category_slug] = (readyBy[r.category_slug] ?? 0) + 1;
       const sample = (creator: boolean) => {
         const r = ready.find((x) => (kindOf.get(x.category_slug) === "creator") === creator);
-        return r ? { to: r.email, ...followupEmail(r, creator) } : null;
+        return r ? { to: r.email, ...followupEmail(r, creator, r.category_slug) } : null;
       };
       const { data: fq } = await admin.from("outreach_contacts").select("id, email, contact_name, org_name, instagram, category_slug, followup_scheduled_for")
         .in("followup_status", ["scheduled", "sending"]).order("followup_scheduled_for").limit(300);
@@ -774,7 +784,7 @@ Deno.serve(async (req) => {
       let queued = 0;
       for (let k = 0; k < ready.length; k++) {
         const r = ready[k];
-        const f = followupEmail(r, kindOf.get(r.category_slug) === "creator");
+        const f = followupEmail(r, kindOf.get(r.category_slug) === "creator", r.category_slug);
         const { data: upd } = await admin.from("outreach_contacts").update({
           followup_status: "scheduled", followup_subject: f.subject, followup_body: f.body,
           followup_scheduled_for: times[k].toISOString(), followup_error: null,
