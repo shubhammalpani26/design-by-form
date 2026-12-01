@@ -37,7 +37,7 @@ export function toContactRow(r: Record<string, string>) {
   const first = pick(r, ["first name", "first_name", "firstname"]);
   const last = pick(r, ["last name", "last_name", "lastname"]);
   return {
-    category: pick(r, ["category", "campaign", "campaign name", "list", "segment"]) || null,
+    category: pick(r, ["category", "category_slug", "category slug", "campaign", "campaign name", "list", "segment"]) || null,
     email: pick(r, ["email", "email address", "work email", "e-mail"]),
     contact_name: pick(r, ["contact_name", "name", "full name", "contact name"]) || [first, last].filter(Boolean).join(" ") || null,
     org_name: pick(r, ["org_name", "company", "company name", "organization", "business", "account"]) || null,
