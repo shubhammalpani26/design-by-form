@@ -7,7 +7,7 @@ import {
   razorpayMode,
 } from "../_shared/razorpay.ts";
 import { checkoutReminderDueAt } from "../_shared/previewEmail.ts";
-import { PRICE_BOOK, SKU_NAMES, quoteLine, secondCopyUsd } from "../_shared/originalsPricing.ts";
+import { PRICE_BOOK, SKU_NAMES, holidayOffUsd, lineTotalUsd, quoteLine } from "../_shared/originalsPricing.ts";
 import { isPromoError, resolvePromo } from "../_shared/originalsPromo.ts";
 import { checkoutPhoneIsValid } from "../_shared/checkoutPhone.ts";
 
@@ -115,7 +115,7 @@ Deno.serve(async (req) => {
     );
     const priced = lines.map((l, i) => ({
       ...l,
-      unitUsd: quotes[i]?.unitUsd ?? l.size!.usd,
+      unitUsd: quotes[i]?.unitUsd ?? l.size!.usd - holidayOffUsd(l.skuSlug),
       quoteSource: quotes[i]?.source ?? "list",
       partnerCostUsd: quotes[i]?.partnerCostUsd ?? null,
       printFileUrl: quotes[i]?.printFileUrl ?? null,
@@ -163,9 +163,9 @@ Deno.serve(async (req) => {
       },
     };
 
-    // Second copy: first unit at full price, the identical extra at 35% off.
-    const lineTotal = (l: { unitUsd: number; quantity: number; secondCopy: boolean }) =>
-      l.secondCopy ? l.unitUsd + secondCopyUsd(l.unitUsd) : l.unitUsd * l.quantity;
+    // Second copy: first unit at the current price, the identical extra at 35% off regular.
+    const lineTotal = (l: { skuSlug: string; unitUsd: number; quantity: number; secondCopy: boolean }) =>
+      lineTotalUsd(l);
 
     const totalPieces = priced.reduce((n, l) => n + l.quantity, 0);
     const subtotalUsd = Math.round(priced.reduce((sum, l) => sum + lineTotal(l), 0) * 100) / 100;

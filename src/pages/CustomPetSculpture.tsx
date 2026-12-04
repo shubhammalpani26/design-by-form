@@ -1,3 +1,5 @@
+import { OfferPrice } from "@/components/originals/OfferPrice";
+import { salePrice } from "@/lib/originalsOffers";
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Header } from "@/components/Header";
@@ -171,7 +173,7 @@ const CustomPetSculpture = () => {
                     <div className="p-6">
                       <div className="flex items-baseline justify-between gap-4 mb-2">
                         <h3 className="text-lg font-light tracking-tight">{sku.name}</h3>
-                        <span className="text-sm tabular-nums text-muted-foreground">from ${sku.price}</span>
+                        <OfferPrice className="text-sm text-muted-foreground" prefix="from " regular={sku.price} price={salePrice(sku.slug, sku.price)} />
                       </div>
                       <p className="text-sm text-muted-foreground leading-relaxed">{blurb}</p>
                     </div>

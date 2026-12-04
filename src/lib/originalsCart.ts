@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { secondCopyUsd } from "@/lib/originalsOffers";
+import { secondCopyFor } from "@/lib/originalsOffers";
 
 export interface OriginalsCartItem {
   /** Local line id. */
@@ -86,8 +86,8 @@ export const originalsCart = {
 export const cartCount = (items: OriginalsCartItem[]) =>
   items.reduce((n, i) => n + i.quantity, 0);
 
-export const cartLineTotal = (i: Pick<OriginalsCartItem, "price" | "quantity" | "secondCopy">) =>
-  i.secondCopy ? i.price + secondCopyUsd(i.price) : i.price * i.quantity;
+export const cartLineTotal = (i: Pick<OriginalsCartItem, "skuSlug" | "price" | "quantity" | "secondCopy">) =>
+  i.secondCopy ? i.price + secondCopyFor(i.skuSlug, i.price) : i.price * i.quantity;
 
 export const cartTotal = (items: OriginalsCartItem[]) =>
   items.reduce((n, i) => n + cartLineTotal(i), 0);

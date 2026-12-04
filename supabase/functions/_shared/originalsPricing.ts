@@ -91,16 +91,51 @@ export function secondCopyUsd(unitUsd: number): number {
   return Math.max(39, Math.round(unitUsd * SECOND_COPY_RATIO));
 }
 
+/**
+ * Owner decision 2026-12-04: Christmas offer, $10 off every fixed-price pet
+ * piece until the end of Dec 14 US Pacific time (matches the ads' end date),
+ * then prices return to the list on their own. Mirrored for display in
+ * src/lib/originalsOffers.ts.
+ */
+export const HOLIDAY_OFFER = {
+  offUsd: 10,
+  /** Exclusive end: 2026-12-14 23:59:59 PST. */
+  endsAtMs: Date.parse("2026-12-15T08:00:00Z"),
+};
+
+/** Dollars taken off this SKU's list price right now (0 outside the offer). */
+export function holidayOffUsd(skuSlug: string, nowMs: number = Date.now()): number {
+  return FIXED_PRICE_SKUS.has(skuSlug) && nowMs < HOLIDAY_OFFER.endsAtMs ? HOLIDAY_OFFER.offUsd : 0;
+}
+
+/**
+ * Line total for a priced line. The 2nd identical copy stays priced off the
+ * regular price ($39/$58/$90) so "save 35%" stays true during the offer.
+ */
+export function lineTotalUsd(
+  l: { skuSlug: string; unitUsd: number; quantity: number; secondCopy: boolean },
+  nowMs: number = Date.now(),
+): number {
+  return l.secondCopy
+    ? l.unitUsd + secondCopyUsd(l.unitUsd + holidayOffUsd(l.skuSlug, nowMs))
+    : l.unitUsd * l.quantity;
+}
+
 /** Quotes are stable for a day — the partner's slicer output does not move. */
 const CACHE_MS = 24 * 60 * 60 * 1000;
 
 const roundUpTo5 = (n: number) => Math.ceil(n / 5) * 5;
 
 /** Buyer-facing unit price for a size, given the partner's landed cost when known. */
-export function retailFor(skuSlug: string, sizeKey: string, landedUsd: number | null): number {
+export function retailFor(
+  skuSlug: string,
+  sizeKey: string,
+  landedUsd: number | null,
+  nowMs: number = Date.now(),
+): number {
   const list = PRICE_BOOK[skuSlug]?.[sizeKey]?.usd;
   if (typeof list !== "number") throw new Error("unknown_sku_size");
-  if (FIXED_PRICE_SKUS.has(skuSlug)) return list;
+  if (FIXED_PRICE_SKUS.has(skuSlug)) return list - holidayOffUsd(skuSlug, nowMs);
   if (typeof landedUsd !== "number" || !(landedUsd > 0)) return list;
   return Math.max(list, roundUpTo5(landedUsd * RETAIL_MULTIPLE));
 }
@@ -178,7 +213,7 @@ export async function quoteLine(admin: any, input: QuoteInput): Promise<QuoteRes
     skuSlug: input.skuSlug,
     sizeKey: input.sizeKey,
     sizeLabel: size.label,
-    unitUsd: size.usd,
+    unitUsd: size.usd - holidayOffUsd(input.skuSlug),
     listUsd: size.usd,
     source: "list",
     feasible: true,
@@ -212,7 +247,7 @@ export async function quoteLine(admin: any, input: QuoteInput): Promise<QuoteRes
       return {
         ...base,
         unitUsd: FIXED_PRICE_SKUS.has(input.skuSlug)
-          ? size.usd
+          ? size.usd - holidayOffUsd(input.skuSlug)
           : Number(cached.retail_usd),
         source: "cache",
         partnerCostUsd: Number(cached.landed_usd),

@@ -29,8 +29,9 @@ import { trackCustomize, trackInitiateCheckout, trackViewContent } from "@/lib/m
 import { clearDraft, loadDraft, saveDraft } from "@/lib/originalsDraft";
 import { actualWeightLabel } from "@/lib/originalsWeight";
 import { suggestColorFromPhoto } from "@/lib/suggestColorFromPhoto";
-import { formatShipBy } from "@/lib/shipBy";
-import { secondCopyUsd } from "@/lib/originalsOffers";
+import { shippingPromise } from "@/lib/shipBy";
+import { HOLIDAY_OFFER, holidayOffUsd, salePrice, secondCopyFor } from "@/lib/originalsOffers";
+import { OfferPrice } from "@/components/originals/OfferPrice";
 
 
 
@@ -355,12 +356,16 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
   // Mid size is our silent head start — checked the moment the render lands.
   const defaultSizeKey = (sku.sizes[1] ?? sku.sizes[0])?.key ?? null;
   // Prices are confirmed against a real manufacturing quote for the chosen size.
-  const { priceFor, gramsFor, unprintable, checkFor, renderRejected } = useOriginalsQuotes(
+  const { priceFor: quotedPriceFor, gramsFor, unprintable, checkFor, renderRejected } = useOriginalsQuotes(
     sku.slug,
     preview?.id ?? null,
     sizeKey,
     defaultSizeKey,
   );
+  // During the Christmas offer, fixed-price pet pieces always show the offer
+  // price (the server charges the same), even if an older quote said list.
+  const priceFor = (key: string, listUsd: number) =>
+    holidayOffUsd(sku.slug) > 0 ? salePrice(sku.slug, listUsd) : quotedPriceFor(key, listUsd);
   const selectedPrice = priceFor(selectedSize.key, selectedSize.price);
   // The print check runs silently in the background. It never makes the buyer
   // wait — checkout is only ever stopped by a size we've *proven* unmakeable.
@@ -631,7 +636,7 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
     if (mode === "photo") changePhoto("unprintable_fix");
   };
 
-  const secondCopyPrice = secondCopyUsd(selectedPrice);
+  const secondCopyPrice = secondCopyFor(sku.slug, selectedPrice);
   const basketLines = [
     ...cart.items.map(cartCheckoutLine),
     { skuSlug: sku.slug, sizeKey: sizeKey ?? selectedSize.key, previewId: preview?.id ?? null, quantity: 1, secondCopy },
@@ -735,7 +740,8 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
             Free, in about a minute. No account, no card — you only pay if you love it.
           </p>
           <p className="mt-3 border border-border bg-background px-3 py-2 text-xs leading-relaxed text-muted-foreground">
-            <span className="text-foreground">From ${Math.min(...sku.sizes.map((s) => s.price))}</span> · free US shipping · ships in 7–8 business days · you see the preview before you pay
+            {holidayOffUsd(sku.slug) > 0 && <span className="block font-medium text-foreground">{HOLIDAY_OFFER.label}</span>}
+            <OfferPrice className="text-foreground" prefix="From " regular={Math.min(...sku.sizes.map((s) => s.price))} price={salePrice(sku.slug, Math.min(...sku.sizes.map((s) => s.price)))} /> · free US shipping · ships in 7–8 business days · you see the preview before you pay
           </p>
 
           {reviewCount > 0 && (
@@ -1139,7 +1145,7 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
                         {actualWeightLabel(gramsFor(s.key), sku.slug, s.key)}
                       </span>
                     )}
-                    <span className="mt-1 block text-sm tabular-nums">${priceFor(s.key, s.price)}</span>
+                    <OfferPrice className="mt-1 block text-sm" regular={s.price} price={priceFor(s.key, s.price)} />
 
                     {state === "unprintable" && (
                       <span className="mt-1 block text-[10px] tracking-[0.1em] uppercase text-destructive">
@@ -1153,7 +1159,7 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
             </div>
             {/* Real finished-piece photos are all pet busts — only show them on pet (photo-based) pieces. */}
             {sku.photo && (
-              <RealPieceInColour colorKey={colorKey} sizeLabel={selectedSize.label} price={selectedPrice} />
+              <RealPieceInColour colorKey={colorKey} sizeLabel={selectedSize.label} price={selectedPrice} regular={selectedSize.price} />
             )}
           </div>
 
@@ -1219,7 +1225,7 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
                 )}
 
                 <div className="mt-4 border border-border bg-secondary/40 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
-                  <p className="text-foreground">Crafted &amp; ships by {formatShipBy()}</p>
+                  <p className="text-foreground">{shippingPromise()}</p>
                   <p className="mt-1">Free remake if it's not right · Made to order in the USA · Packed safely, free US shipping</p>
                 </div>
 
@@ -1346,7 +1352,7 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
                         : reveal.cta(selectedPrice)}
                 </Button>
                 <p className="mt-2 text-center text-xs text-muted-foreground">
-                  You see the preview before you pay · Crafted &amp; ships by {formatShipBy()}
+                  You see the preview before you pay · {shippingPromise()}
                 </p>
 
                 <Button

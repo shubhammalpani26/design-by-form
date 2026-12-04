@@ -15,7 +15,7 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { ensurePrintFile, uploadStl, US_MAX_MM } from "../_shared/printFile.ts";
 import { analyseStl, repairStl, type MeshReport } from "../_shared/meshCheck.ts";
 import { estimateLandedUnitCost, partnerCostToMbpUsd, startPartnerBudget } from "../_shared/slant3d.ts";
-import { FIXED_PRICE_SKUS, PRICE_BOOK, RETAIL_MULTIPLE, SKU_NAMES, retailFor } from "../_shared/originalsPricing.ts";
+import { FIXED_PRICE_SKUS, PRICE_BOOK, holidayOffUsd, RETAIL_MULTIPLE, SKU_NAMES, retailFor } from "../_shared/originalsPricing.ts";
 import { sizeMm } from "../_shared/originalsSizes.ts";
 
 const json = (body: unknown, status = 200) =>
@@ -286,7 +286,9 @@ function publicShape(feasibility: Record<string, unknown> | null, skuSlug: strin
     // Fixed-price SKUs always show the list price, even for checks stored
     // before prices were locked.
     const list = PRICE_BOOK[skuSlug]?.[s.sizeKey]?.usd;
-    const unitUsd = FIXED_PRICE_SKUS.has(skuSlug) && typeof list === "number" ? list : s.retailUsd;
+    const unitUsd = FIXED_PRICE_SKUS.has(skuSlug) && typeof list === "number"
+      ? list - holidayOffUsd(skuSlug)
+      : s.retailUsd;
     return { sizeKey: s.sizeKey, unitUsd, feasible: !s.error };
   });
 }

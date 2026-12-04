@@ -1,3 +1,4 @@
+import { OfferPrice } from "@/components/originals/OfferPrice";
 import { useState } from "react";
 import { Camera } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -26,9 +27,11 @@ interface Props {
   colorKey: string;
   sizeLabel: string;
   price: number;
+  /** Regular price, shown crossed out when an offer lowers `price`. */
+  regular?: number;
 }
 
-export const RealPieceInColour = ({ colorKey, sizeLabel, price }: Props) => {
+export const RealPieceInColour = ({ colorKey, sizeLabel, price, regular }: Props) => {
   const [open, setOpen] = useState(false);
   const colour = findOriginalsColor(colorKey);
   const real = REAL_BY_COLOUR[colour.key];
@@ -56,7 +59,7 @@ export const RealPieceInColour = ({ colorKey, sizeLabel, price }: Props) => {
         <div className="min-w-0 flex-1">
           <p className="flex items-baseline justify-between gap-2 text-sm">
             <span className="truncate">{sizeLabel} · {colour.label}</span>
-            <span className="tabular-nums">${price}</span>
+            <OfferPrice regular={regular ?? price} price={price} />
           </p>
           <p className="mt-1 flex items-start gap-1.5 text-[11px] leading-snug text-muted-foreground">
             <Camera className="mt-px h-3 w-3 shrink-0" />

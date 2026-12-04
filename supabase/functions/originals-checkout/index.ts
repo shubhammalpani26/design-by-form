@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { type StripeEnv, createStripeClient } from "../_shared/stripe.ts";
-import { PRICE_BOOK, SKU_NAMES, quoteLine } from "../_shared/originalsPricing.ts";
+import { PRICE_BOOK, SKU_NAMES, holidayOffUsd, quoteLine } from "../_shared/originalsPricing.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -73,7 +73,7 @@ Deno.serve(async (req) => {
       const q = quotes[i];
       return {
         ...l,
-        unitUsd: q?.unitUsd ?? l.size!.usd,
+        unitUsd: q?.unitUsd ?? l.size!.usd - holidayOffUsd(l.skuSlug),
         quoteSource: q?.source ?? "list",
         partnerCostUsd: q?.partnerCostUsd ?? null,
         printFileUrl: q?.printFileUrl ?? null,

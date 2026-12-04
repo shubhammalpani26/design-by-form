@@ -1,3 +1,6 @@
+import { OfferPrice } from "@/components/originals/OfferPrice";
+import { salePrice } from "@/lib/originalsOffers";
+import { HOLIDAY_OFFER, holidayOffUsd } from "@/lib/originalsOffers";
 import { useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Header } from "@/components/Header";
@@ -15,7 +18,7 @@ import { ReviewsSection } from "@/components/originals/ReviewsSection";
 import { BuyerPhotoStrip } from "@/components/originals/BuyerPhotoStrip";
 import { RealPiecesGallery } from "@/components/originals/RealPiecesGallery";
 import { getVariant, trackExperiment } from "@/lib/experiments";
-import { formatShipBy } from "@/lib/shipBy";
+import { shippingPromise } from "@/lib/shipBy";
 import nyraPhoto from "@/assets/nyra-source-photo.jpeg.asset.json";
 import nalaaPhoto from "@/assets/pet-action-photo.jpeg.asset.json";
 
@@ -114,9 +117,16 @@ const OriginalDetail = () => {
           <p className="hidden text-[11px] tracking-[0.3em] uppercase text-muted-foreground md:block">Nyzora Originals</p>
           <h1 className="text-2xl md:mt-3 md:text-4xl font-light tracking-tight">{sku.name}</h1>
           <p className="mt-1 text-lg tabular-nums md:mt-2">
-            {sku.sizes.length > 1 ? `From $${Math.min(...sku.sizes.map((s) => s.price))}` : `$${sku.price}`}
+            {sku.sizes.length > 1 ? (
+              <OfferPrice prefix="From " regular={Math.min(...sku.sizes.map((s) => s.price))} price={salePrice(sku.slug, Math.min(...sku.sizes.map((s) => s.price)))} />
+            ) : (
+              <OfferPrice regular={sku.price} price={salePrice(sku.slug, sku.price)} />
+            )}
             <span className="ml-2 text-xs uppercase tracking-[0.15em] text-muted-foreground">Free US shipping</span>
           </p>
+          {holidayOffUsd(sku.slug) > 0 && (
+            <p className="mt-1 text-xs font-medium uppercase tracking-[0.15em] text-foreground">{HOLIDAY_OFFER.label}</p>
+          )}
           {sku.photo && !hasPhoto && (
             <div className="mt-3">
               <Button
@@ -152,7 +162,7 @@ const OriginalDetail = () => {
 
           <div className="mt-8 grid grid-cols-3 gap-4 text-[11px] tracking-[0.15em] uppercase text-muted-foreground">
             <div className="flex flex-col gap-2"><Factory className="h-4 w-4" /> Made in the USA</div>
-            <div className="flex flex-col gap-2"><Truck className="h-4 w-4" /> Crafted &amp; ships by {formatShipBy()}</div>
+            <div className="flex flex-col gap-2"><Truck className="h-4 w-4" /> {shippingPromise()}</div>
             <div className="flex flex-col gap-2"><ShieldCheck className="h-4 w-4" /> Remake if it's not right</div>
           </div>
 

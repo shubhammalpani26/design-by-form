@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { sendAppEmail } from "../_shared/appEmail.ts";
 import { requireCaller, unauthorized } from "../_shared/requireCaller.ts";
-import { PRICE_BOOK } from "../_shared/originalsPricing.ts";
+import { PRICE_BOOK, holidayOffUsd } from "../_shared/originalsPricing.ts";
 import {
   decideReminder,
   MAX_OPTINS_PER_EMAIL_PER_DAY,
@@ -43,7 +43,7 @@ async function hashIp(ip: string) {
 
 function fromPrice(skuSlug: string): number | undefined {
   const sizes = Object.values(PRICE_BOOK[skuSlug] ?? {});
-  return sizes.length ? Math.min(...sizes.map((s) => s.usd)) : undefined;
+  return sizes.length ? Math.min(...sizes.map((s) => s.usd)) - holidayOffUsd(skuSlug) : undefined;
 }
 
 

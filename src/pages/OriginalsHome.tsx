@@ -1,3 +1,5 @@
+import { OfferPrice } from "@/components/originals/OfferPrice";
+import { salePrice } from "@/lib/originalsOffers";
 import { useEffect, useMemo } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Header } from "@/components/Header";
@@ -184,7 +186,7 @@ const OriginalsHome = () => {
               </div>
               <div className="flex items-baseline justify-between gap-4">
                 <h3 className="text-lg font-light tracking-tight">{sku.name}</h3>
-                <span className="text-sm tabular-nums text-muted-foreground">${sku.price}</span>
+                <OfferPrice className="text-sm text-muted-foreground" regular={sku.price} price={salePrice(sku.slug, sku.price)} />
               </div>
               <p className="mt-2 text-sm text-muted-foreground">{sku.tagline}</p>
               <span className="mt-5 inline-flex items-center text-[11px] tracking-[0.2em] uppercase">

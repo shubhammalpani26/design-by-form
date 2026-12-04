@@ -1,3 +1,5 @@
+import { OfferPrice } from "@/components/originals/OfferPrice";
+import { salePrice } from "@/lib/originalsOffers";
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
 import { Header } from "@/components/Header";
@@ -138,7 +140,7 @@ const PetMemorialGifts = () => {
                   </div>
                   <div className="p-6 flex items-baseline justify-between gap-4">
                     <h3 className="text-lg font-light tracking-tight">{sku.name}</h3>
-                    <span className="text-sm tabular-nums text-muted-foreground">from ${sku.price}</span>
+                    <OfferPrice className="text-sm text-muted-foreground" prefix="from " regular={sku.price} price={salePrice(sku.slug, sku.price)} />
                   </div>
                 </Link>
               </ScrollReveal>
@@ -185,7 +187,7 @@ const PetMemorialGifts = () => {
                 <div key={s.key} className="bg-background p-8 md:p-10">
                   <h3 className="text-xl font-semibold tracking-tight mb-1">{s.label}</h3>
                   <p className="text-sm text-muted-foreground mb-4">{s.size}{s.note ? ` · ${s.note}` : ""}</p>
-                  <p className="text-2xl font-light tabular-nums">${s.price}</p>
+                  <p className="text-2xl font-light"><OfferPrice regular={s.price} price={salePrice(sku.slug, s.price)} /></p>
                 </div>
               ))}
             </div>
