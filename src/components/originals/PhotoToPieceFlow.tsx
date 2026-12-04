@@ -181,6 +181,15 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
   const [restored, setRestored] = useState(false);
   const payingRef = useRef(false);
 
+  // Scroll only after React has mounted the checkout summary and its ref.
+  useEffect(() => {
+    if (!razorpayOpen && !clientSecret) return;
+    const timer = window.setTimeout(() => {
+      checkoutRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 150);
+    return () => window.clearTimeout(timer);
+  }, [razorpayOpen, clientSecret]);
+
 
   // ---- Draft persistence: never lose an upload or a render on reload/back ----
   useEffect(() => {
@@ -650,9 +659,6 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
       setRazorpayOpen(true);
       setCheckingOut(false);
       trackExperiment("reveal_screen", revealVariant, "checkout_opened", { skuSlug: sku.slug });
-      requestAnimationFrame(() =>
-        checkoutRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
-      );
       return;
     }
     try {
@@ -668,9 +674,6 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
       trackExperiment("reveal_screen", revealVariant, "checkout_opened", { skuSlug: sku.slug });
       setClientSecret(data.clientSecret);
       setCheckingOut(false);
-      requestAnimationFrame(() =>
-        checkoutRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
-      );
     } catch (e) {
       toast({ title: "Checkout didn't open", description: (e as Error).message, variant: "destructive" });
       setCheckingOut(false);
@@ -1176,11 +1179,11 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
 
 
 
-          <div ref={checkoutRef}>
+          <div>
             {clientSecret || razorpayOpen ? (
               <div className="mt-5 border-t border-border pt-5">
-                <div className="flex items-center justify-between">
-                  <p className="text-[11px] tracking-[0.2em] uppercase text-muted-foreground">
+                <div ref={checkoutRef} className="flex scroll-mt-20 items-start justify-between gap-3 md:scroll-mt-24">
+                  <p className="min-w-0 text-sm font-semibold text-foreground">
                     Secure checkout · {basketCount === 1 ? selectedSize.label : `${basketCount} pieces`} · ${basketTotal}
                   </p>
                   <button
@@ -1215,17 +1218,6 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
                   </div>
                 )}
 
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="lg"
-                  className="mt-4 h-auto min-h-12 w-full whitespace-normal rounded-none py-2.5"
-                  onClick={addAnother}
-                >
-                  <Plus className="mr-2 h-4 w-4 shrink-0" />
-                  Add this piece & make another before paying
-                </Button>
-
                 <div className="mt-4 border border-border bg-secondary/40 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
                   <p className="text-foreground">Crafted &amp; ships by {formatShipBy()}</p>
                   <p className="mt-1">Free remake if it's not right · Made to order in the USA · Packed safely, free US shipping</p>
@@ -1236,6 +1228,7 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
                     <OriginalsCheckout key={clientSecret} clientSecret={clientSecret} />
                   ) : (
                     <RazorpayCheckout
+                      stickyMobile
                       items={basketLines.map((l) => ({ ...l, quantity: l.quantity ?? 1 }))}
                       returnUrl={`${window.location.origin}/originals/checkout/return`}
                       totalUsd={basketTotal}
@@ -1244,6 +1237,12 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
 
                   )}
                 </div>
+                <Button type="button" variant="outline" size="lg"
+                  className="mt-4 h-auto min-h-12 w-full whitespace-normal rounded-none py-2.5"
+                  onClick={addAnother}>
+                  <Plus className="mr-2 h-4 w-4 shrink-0" />
+                  Add this piece & make another before paying
+                </Button>
               </div>
             ) : (
               <>
@@ -1472,7 +1471,7 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
         </div>
       )}
 
-      {cart.count > 0 && !basketOpen && (
+      {cart.count > 0 && !basketOpen && !razorpayOpen && !clientSecret && (
         <button
           type="button"
           onClick={() => setBasketOpen(true)}

@@ -1,5 +1,11 @@
 # Roadmap
 
+## Mobile checkout (2026-12-04)
+- [x] Make phone optional in form and order creation; 9 phone/pricing tests passed
+- [x] Keep mobile Pay visible and checkout summary below the header; keep promo box open
+- [x] Verify mobile/desktop and real $59 unpaid Razorpay handoff with blank phone, without charging or manufacturing
+- Limitation: Razorpay still asks for mobile number inside its own window; documented hidden-contact setting did not remove it in the live check
+
 ## Partner sale emails (2026-11-29)
 - [x] Add a paid-order partner email with sale commission, month-to-date earnings/orders, delivery breakdown and net payable from completed months
 - [x] Derive recipients from the ledger, exclude free/test/void orders, dedupe each basket, keep payment and manufacturing unchanged

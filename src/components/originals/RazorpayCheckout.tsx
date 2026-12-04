@@ -1,5 +1,7 @@
 import { metaTrackingContext } from "@/lib/metaPixel";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { checkoutPhoneIsValid } from "../../../supabase/functions/_shared/checkoutPhone";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,6 +28,7 @@ interface Props {
   returnUrl: string;
   totalUsd: number;
   onPaying?: () => void;
+  stickyMobile?: boolean;
 }
 
 const US_STATES: { code: string; name: string }[] = [
@@ -82,8 +85,17 @@ function loadRazorpay(): Promise<any> {
  * details here, create the order server-side, then open Razorpay Checkout. The
  * signed handoff is verified server-side before the buyer sees a confirmation.
  */
-export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying }: Props) {
+export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying, stickyMobile = false }: Props) {
   const { toast } = useToast();
+  const formRef = useRef<HTMLDivElement>(null);
+  const [formVisible, setFormVisible] = useState(false);
+  useEffect(() => {
+    const form = formRef.current;
+    if (!stickyMobile || !form) return;
+    const observer = new IntersectionObserver(([entry]) => setFormVisible(entry.isIntersecting));
+    observer.observe(form);
+    return () => observer.disconnect();
+  }, [stickyMobile]);
   const [values, setValues] = useState({
     name: "", email: "", phone: "", line1: "", line2: "", city: "", state: "", postalCode: "",
   });
@@ -128,11 +140,10 @@ export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying }: Props
   const missingLabel = (): string | null => {
     const req: [keyof typeof values, string][] = [
       ["name", "full name"], ["email", "email"],
-      // Free admin gift orders skip the payment window, so no phone is needed.
-      ...(promo?.internalTest ? [] : [["phone", "phone"] as [keyof typeof values, string]]),
       ["line1", "address"], ["city", "city"], ["state", "state"], ["postalCode", "ZIP code"],
     ];
     const missing = req.filter(([k]) => !values[k].trim()).map(([, l]) => l);
+    if (!checkoutPhoneIsValid(values.phone)) missing.push("valid phone number or leave it blank");
     return missing.length ? missing.join(", ") : null;
   };
 
@@ -280,7 +291,7 @@ export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying }: Props
   };
 
   return (
-    <div className="space-y-4">
+    <div ref={formRef} className={stickyMobile ? "space-y-4 pb-[calc(6rem+var(--bottom-banner-h,0px))] md:pb-0" : "space-y-4"}>
       {!promo?.internalTest && (
         <div className="flex items-start gap-3 border-y border-border bg-muted/40 px-3 py-4 text-foreground">
           <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0" aria-hidden="true" />
@@ -305,7 +316,7 @@ export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying }: Props
             onChange={(e) => set("name", e.target.value)} className="mt-1 rounded-none" />
         </div>
         <div>
-          <Label htmlFor="rp-phone" className="text-xs text-muted-foreground">{promo?.internalTest ? "Phone (optional)" : "Phone (for delivery)"}</Label>
+          <Label htmlFor="rp-phone" className="text-xs text-muted-foreground">Phone (optional)</Label>
           <Input id="rp-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+1 (315) 555-0134"
             value={values.phone} onChange={(e) => set("phone", formatUsPhone(e.target.value))}
             className="mt-1 rounded-none" />
@@ -447,6 +458,14 @@ export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying }: Props
         {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
         {promo?.internalTest ? "Create inspection order — $0" : `Pay $${payableUsd.toFixed(2)} USD`}
       </Button>
+      {stickyMobile && formVisible && createPortal(
+        <div className="fixed inset-x-0 bottom-[var(--bottom-banner-h,0px)] z-40 border-t border-border bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+          <Button type="button" size="lg" className="h-12 w-full rounded-none" disabled={busy || promoBusy} onClick={() => void pay()}>
+            {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />}
+            {promo?.internalTest ? "Create inspection order — $0" : `Pay $${payableUsd.toFixed(2)} USD`}
+          </Button>
+        </div>, document.body,
+      )}
 
 
       <div className="flex items-start justify-center gap-2 text-sm font-medium text-foreground">

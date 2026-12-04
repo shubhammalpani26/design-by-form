@@ -9,6 +9,7 @@ import {
 import { checkoutReminderDueAt } from "../_shared/previewEmail.ts";
 import { PRICE_BOOK, SKU_NAMES, quoteLine, secondCopyUsd } from "../_shared/originalsPricing.ts";
 import { isPromoError, resolvePromo } from "../_shared/originalsPromo.ts";
+import { checkoutPhoneIsValid } from "../_shared/checkoutPhone.ts";
 
 
 const corsHeaders = {
@@ -76,10 +77,8 @@ Deno.serve(async (req) => {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(customer.email)) {
       return json({ error: "Please enter a valid email address." }, 400);
     }
-    // Phone is optional here; it's required below only when a real payment
-    // follows (Razorpay asks for it). Admin gift orders never reach Razorpay.
-    const phoneDigits = customer.phone.replace(/\D/g, "").length;
-    if (phoneDigits > 0 && phoneDigits < 10) {
+    // Phone is optional for paid and free orders; validate only when supplied.
+    if (!checkoutPhoneIsValid(customer.phone)) {
       return json({ error: "Please enter a valid phone number." }, 400);
     }
     if (!customer.name || !customer.line1 || !customer.city || !customer.state || !customer.postalCode) {
@@ -177,9 +176,6 @@ Deno.serve(async (req) => {
     const discountUsd = promo?.discountUsd ?? 0;
     const totalUsd = Math.round((subtotalUsd - discountUsd) * 100) / 100;
     const internalTest = promo?.internalTest === true;
-    if (!internalTest && phoneDigits < 10) {
-      return json({ error: "Please enter a valid phone number." }, 400);
-    }
 
     // Spread any discount across the lines so the ledger still adds up.
     const discountRatio = subtotalUsd > 0 ? totalUsd / subtotalUsd : 1;
@@ -322,7 +318,7 @@ Deno.serve(async (req) => {
       chargedCurrency,
       chargedAmount,
 
-      prefill: { name: customer.name, email: customer.email, contact: customer.phone },
+      prefill: { name: customer.name, email: customer.email, ...(customer.phone ? { contact: customer.phone } : {}) },
     });
   } catch (e) {
     console.error("razorpay-checkout error", e);
