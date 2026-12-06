@@ -44,6 +44,7 @@ export function AuCheckout({ design, printQuantity, mugQuantity, frameColor, scu
   const { toast } = useToast();
   const formRef = useRef<HTMLDivElement>(null);
   const detailsRef = useRef(details);
+  const previousPostcodeRef = useRef(details.postcode);
   detailsRef.current = details;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -59,13 +60,22 @@ export function AuCheckout({ design, printQuantity, mugQuantity, frameColor, scu
     observer.observe(form); return () => observer.disconnect();
   }, []);
   useEffect(() => {
-    if (!auPostcodeIsValid(details.postcode)) return;
+    const postcode = details.postcode;
+    const postcodeChanged = previousPostcodeRef.current !== postcode;
+    previousPostcodeRef.current = postcode;
+    if (!postcodeChanged || !auPostcodeIsValid(postcode)) return;
+    const requestDetails = detailsRef.current;
     let active = true; setLookingUp(true);
-    fetch(`https://api.zippopotam.us/au/${details.postcode}`).then((r) => r.ok ? r.json() : null).then((data) => {
+    fetch(`https://api.zippopotam.us/au/${postcode}`).then((r) => r.ok ? r.json() : null).then((data) => {
       if (!active || !data?.places?.length) return;
       const place = data.places[0];
       const current = detailsRef.current;
-      onDetailsChange({ ...current, city: place["place name"] ?? current.city, state: place["state abbreviation"] ?? current.state });
+      if (current.postcode !== postcode) return;
+      onDetailsChange({
+        ...current,
+        city: current.city === requestDetails.city ? place["place name"] ?? current.city : current.city,
+        state: current.state === requestDetails.state ? place["state abbreviation"] ?? current.state : current.state,
+      });
     }).catch(() => undefined).finally(() => { if (active) setLookingUp(false); });
     return () => { active = false; };
   }, [details.postcode]);
