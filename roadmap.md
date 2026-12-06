@@ -1,5 +1,13 @@
 # Roadmap
 
+## Australia keepsake testing feedback (2026-12-06)
+- [x] Replace technical photo-resolution warnings with simple, reassuring guidance while retaining the low-resolution check
+- [x] Move keepsake and frame selection before upload; use clear mug wording and Nyzora typography
+- [x] Show only selected keepsake previews and correct the mug artwork overlay
+- [x] Replace sculpture gallery with supplied Cooper, Biscuit and Clover photos
+- [x] Rename checkout actions, simplify dispatch copy, support in-summary item removal, preserve address details and make phone optional
+- [x] Test the revised mobile flow and server validation without payment or manufacturing; clean QA records
+
 ## Australia keepsake demand test (2026-12-06)
 - [x] Verify the live Razorpay account accepts AUD with an unpaid A$1 provider order; no charge and no currency fallback
 - [x] Build the Australia-only landing page with supplied real imagery, both design paths, low-resolution guidance and instant product previews

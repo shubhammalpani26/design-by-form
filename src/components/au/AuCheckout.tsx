@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, Loader2, MapPin, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Loader2, MapPin, ShieldCheck, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { AU_PRICES, AU_STATES, aud, auPhoneIsValid, auPostcodeIsValid, formatAuDispatch } from "@/lib/auKeepsake";
 import { metaTrackingContext } from "@/lib/metaPixel";
-import type { AuDesign } from "./types";
+import type { AuCheckoutDetails, AuDesign } from "./types";
 
 const RAZORPAY_SDK = "https://checkout.razorpay.com/v1/checkout.js";
 let razorpayCtor: any = null;
@@ -30,19 +30,27 @@ async function fnError(error: unknown, fallback: string) {
   return fallback;
 }
 
-export function AuCheckout({ design, printQuantity, mugQuantity, frameColor, sculptureAdded, onBack }: {
-  design: AuDesign; printQuantity: number; mugQuantity: number; frameColor: "black" | "white" | "oak"; sculptureAdded: boolean; onBack: () => void;
+export function AuCheckout({ design, printQuantity, mugQuantity, frameColor, sculptureAdded, details, onDetailsChange, onRemove, onBack }: {
+  design: AuDesign;
+  printQuantity: number;
+  mugQuantity: number;
+  frameColor: "black" | "white" | "oak";
+  sculptureAdded: boolean;
+  details: AuCheckoutDetails;
+  onDetailsChange: (details: AuCheckoutDetails) => void;
+  onRemove: (item: "print" | "mug" | "sculpture") => void;
+  onBack: () => void;
 }) {
   const { toast } = useToast();
   const formRef = useRef<HTMLDivElement>(null);
-  const [values, setValues] = useState({ name: "", email: "", phone: "", line1: "", line2: "", city: "", state: "", postcode: "" });
+  const detailsRef = useRef(details);
+  detailsRef.current = details;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [lookingUp, setLookingUp] = useState(false);
   const [formVisible, setFormVisible] = useState(true);
   const total = printQuantity * AU_PRICES.print + mugQuantity * AU_PRICES.mug + (sculptureAdded ? AU_PRICES.sculpture : 0);
-  const itemCount = printQuantity + mugQuantity + (sculptureAdded ? 1 : 0);
-  const set = (key: keyof typeof values, value: string) => setValues((current) => ({ ...current, [key]: value }));
+  const set = (key: keyof AuCheckoutDetails, value: string) => onDetailsChange({ ...details, [key]: value });
 
   useEffect(() => {
     const form = formRef.current;
@@ -51,23 +59,24 @@ export function AuCheckout({ design, printQuantity, mugQuantity, frameColor, scu
     observer.observe(form); return () => observer.disconnect();
   }, []);
   useEffect(() => {
-    if (!auPostcodeIsValid(values.postcode)) return;
+    if (!auPostcodeIsValid(details.postcode)) return;
     let active = true; setLookingUp(true);
-    fetch(`https://api.zippopotam.us/au/${values.postcode}`).then((r) => r.ok ? r.json() : null).then((data) => {
+    fetch(`https://api.zippopotam.us/au/${details.postcode}`).then((r) => r.ok ? r.json() : null).then((data) => {
       if (!active || !data?.places?.length) return;
       const place = data.places[0];
-      setValues((current) => ({ ...current, city: place["place name"] ?? current.city, state: place["state abbreviation"] ?? current.state }));
+      const current = detailsRef.current;
+      onDetailsChange({ ...current, city: place["place name"] ?? current.city, state: place["state abbreviation"] ?? current.state });
     }).catch(() => undefined).finally(() => { if (active) setLookingUp(false); });
     return () => { active = false; };
-  }, [values.postcode]);
+  }, [details.postcode]);
 
   const missing = () => {
-    const fields: [keyof typeof values, string][] = [["name", "full name"], ["email", "email"], ["phone", "Australian phone"], ["line1", "street address"], ["city", "suburb or city"], ["state", "state"], ["postcode", "postcode"]];
-    const absent = fields.filter(([key]) => !values[key].trim()).map(([, label]) => label);
+    const fields: [keyof AuCheckoutDetails, string][] = [["name", "full name"], ["email", "email"], ["line1", "street address"], ["city", "suburb or city"], ["state", "state"], ["postcode", "postcode"]];
+    const absent = fields.filter(([key]) => !details[key].trim()).map(([, label]) => label);
     if (absent.length) return `Please add your ${absent.join(", ")}.`;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) return "Enter a valid email address.";
-    if (!auPhoneIsValid(values.phone)) return "Enter an Australian phone number, such as 0412 345 678.";
-    if (!auPostcodeIsValid(values.postcode)) return "Enter a four-digit Australian postcode.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email)) return "Enter a valid email address.";
+    if (details.phone.trim() && !auPhoneIsValid(details.phone)) return "Enter an Australian phone number, such as 0412 345 678, or leave it blank.";
+    if (!auPostcodeIsValid(details.postcode)) return "Enter a four-digit Australian postcode.";
     return null;
   };
 
@@ -81,7 +90,7 @@ export function AuCheckout({ design, printQuantity, mugQuantity, frameColor, scu
         loadRazorpay(),
         supabase.functions.invoke("au-keepsake-checkout", { body: {
           action: "create", previewId: design.previewId, returnUrl, printQuantity, mugQuantity, sculptureAdded, frameColor: printQuantity ? frameColor : null,
-          customer: values, tracking: metaTrackingContext(),
+          customer: details, tracking: metaTrackingContext(),
         } }),
       ]);
       const { data, error: invokeError } = checkout;
@@ -122,28 +131,28 @@ export function AuCheckout({ design, printQuantity, mugQuantity, frameColor, scu
   return <div ref={formRef} className="space-y-5 pb-28 md:pb-0">
     <button type="button" onClick={onBack} className="flex min-h-11 items-center text-sm font-medium text-au-brand"><ArrowLeft className="mr-2 h-4 w-4" />Back to keepsakes</button>
     <section className="rounded-2xl border border-au-line bg-au-card p-4" aria-labelledby="au-order-summary">
-      <h3 id="au-order-summary" className="font-au-display text-2xl font-semibold text-au-ink">Your pre-order</h3>
+      <h3 id="au-order-summary" className="font-sans text-2xl font-semibold text-au-ink">Your order</h3>
       <div className="mt-4 flex gap-3"><img src={design.previewUrl} alt="Approved design thumbnail" className="h-24 w-20 rounded-lg border border-au-line object-cover" /><div className="min-w-0 flex-1"><p className="font-semibold text-au-ink">{design.petName || "Your"} approved design</p><p className="mt-1 text-sm text-au-mute">{design.designPath === "ai" ? "AI portrait" : "Your photo, printed as is"}</p><p className="mt-2 text-sm font-semibold text-au-brand">Estimated keepsake dispatch: {formatAuDispatch(design.dispatchEstimate!)}</p></div></div>
-      <div className="mt-4 space-y-2 border-t border-au-line pt-4 text-sm text-au-ink">
-        {printQuantity > 0 && <div className="flex justify-between gap-3"><span>30×40 cm framed print · {frameColor} frame × {printQuantity}</span><span className="shrink-0">{aud(printQuantity * AU_PRICES.print)}</span></div>}
-        {mugQuantity > 0 && <div className="flex justify-between gap-3"><span>11oz mug × {mugQuantity}</span><span className="shrink-0">{aud(mugQuantity * AU_PRICES.mug)}</span></div>}
-        {sculptureAdded && <div className="flex justify-between gap-3"><span>Hand-finished sculpture × 1<br /><span className="text-xs text-au-mute">Ships separately · estimated dispatch 7–8 business days after payment</span></span><span className="shrink-0">{aud(AU_PRICES.sculpture)}</span></div>}
+      <div className="mt-4 space-y-3 border-t border-au-line pt-4 text-sm text-au-ink">
+        {printQuantity > 0 && <div className="flex items-start justify-between gap-3"><span>30×40 cm framed print · {frameColor} frame × {printQuantity}</span><div className="flex shrink-0 items-center gap-2"><span>{aud(printQuantity * AU_PRICES.print)}</span><button type="button" aria-label="Remove framed print" onClick={() => onRemove("print")} className="grid h-9 w-9 place-items-center rounded-full text-au-mute hover:bg-au-paper hover:text-au-ink"><Trash2 className="h-4 w-4" /></button></div></div>}
+        {mugQuantity > 0 && <div className="flex items-start justify-between gap-3"><span>Photo mug × {mugQuantity}</span><div className="flex shrink-0 items-center gap-2"><span>{aud(mugQuantity * AU_PRICES.mug)}</span><button type="button" aria-label="Remove photo mug" onClick={() => onRemove("mug")} className="grid h-9 w-9 place-items-center rounded-full text-au-mute hover:bg-au-paper hover:text-au-ink"><Trash2 className="h-4 w-4" /></button></div></div>}
+        {sculptureAdded && <div className="flex items-start justify-between gap-3"><span>Hand-finished sculpture × 1<br /><span className="text-xs text-au-mute">Ships separately · estimated dispatch 7–8 business days after payment</span></span><div className="flex shrink-0 items-center gap-2"><span>{aud(AU_PRICES.sculpture)}</span><button type="button" aria-label="Remove sculpture" onClick={() => onRemove("sculpture")} className="grid h-9 w-9 place-items-center rounded-full text-au-mute hover:bg-au-paper hover:text-au-ink"><Trash2 className="h-4 w-4" /></button></div></div>}
         <div className="flex justify-between border-t border-au-line pt-3 text-lg font-semibold"><span>Total</span><span>{aud(total)} AUD</span></div>
       </div>
-      <p className="mt-4 rounded-xl bg-au-brand/10 p-3 text-sm leading-6 text-au-ink"><strong>Pre-order:</strong> you approved this design on {new Date(design.approvedAt!).toLocaleDateString("en-AU")}. Keepsakes are estimated to dispatch by {formatAuDispatch(design.dispatchEstimate!)}. This is a dispatch estimate, not a guaranteed delivery date.</p>
+      <p className="mt-4 rounded-xl bg-au-brand/10 p-3 text-sm leading-6 text-au-ink"><strong>Made to order for you.</strong> Estimated keepsake dispatch: {formatAuDispatch(design.dispatchEstimate!)}.</p>
     </section>
 
     <section className="rounded-2xl border border-au-line bg-au-card p-4" aria-labelledby="au-delivery-details">
       <div className="flex items-start gap-3 border-b border-au-line pb-4"><ShieldCheck className="h-6 w-6 shrink-0 text-au-brand" /><div><h3 id="au-delivery-details" className="font-semibold text-au-ink">Secure, encrypted checkout</h3><p className="mt-1 text-sm text-au-mute">Visa · Mastercard · Amex · PayPal · charged in Australian dollars</p></div></div>
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="sm:col-span-2"><Label htmlFor="au-email">Email</Label><Input id="au-email" type="email" inputMode="email" autoComplete="email" value={values.email} onChange={(e) => set("email", e.target.value)} className="mt-1 h-12 rounded-xl border-au-line bg-au-card text-au-ink" /></div>
-        <div><Label htmlFor="au-name">Full name</Label><Input id="au-name" autoComplete="shipping name" value={values.name} onChange={(e) => set("name", e.target.value)} className="mt-1 h-12 rounded-xl border-au-line bg-au-card text-au-ink" /></div>
-        <div><Label htmlFor="au-phone">Australian phone</Label><Input id="au-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="0412 345 678" value={values.phone} onChange={(e) => set("phone", e.target.value)} className="mt-1 h-12 rounded-xl border-au-line bg-au-card text-au-ink" /></div>
-        <div><Label htmlFor="au-postcode">Postcode</Label><div className="mt-1 flex items-center gap-2"><Input id="au-postcode" inputMode="numeric" autoComplete="shipping postal-code" placeholder="2000" maxLength={4} value={values.postcode} onChange={(e) => set("postcode", e.target.value.replace(/\D/g, "").slice(0, 4))} className="h-12 rounded-xl border-au-line bg-au-card text-au-ink" />{lookingUp && <Loader2 className="h-4 w-4 animate-spin text-au-brand" />}</div></div>
-        <div><Label htmlFor="au-state">State / territory</Label><Select value={values.state} onValueChange={(value) => set("state", value)}><SelectTrigger id="au-state" className="mt-1 h-12 rounded-xl border-au-line bg-au-card text-au-ink"><SelectValue placeholder="Choose state" /></SelectTrigger><SelectContent>{AU_STATES.map(([code, name]) => <SelectItem key={code} value={code}>{name}</SelectItem>)}</SelectContent></Select></div>
-        <div className="sm:col-span-2"><Label htmlFor="au-city">Suburb / city</Label><Input id="au-city" autoComplete="shipping address-level2" value={values.city} onChange={(e) => set("city", e.target.value)} className="mt-1 h-12 rounded-xl border-au-line bg-au-card text-au-ink" /></div>
-        <div className="sm:col-span-2"><Label htmlFor="au-line1">Street address</Label><Input id="au-line1" autoComplete="shipping address-line1" value={values.line1} onChange={(e) => set("line1", e.target.value)} className="mt-1 h-12 rounded-xl border-au-line bg-au-card text-au-ink" /></div>
-        <div className="sm:col-span-2"><Label htmlFor="au-line2">Apartment, unit (optional)</Label><Input id="au-line2" autoComplete="shipping address-line2" value={values.line2} onChange={(e) => set("line2", e.target.value)} className="mt-1 h-12 rounded-xl border-au-line bg-au-card text-au-ink" /></div>
+        <div className="sm:col-span-2"><Label htmlFor="au-email">Email</Label><Input id="au-email" type="email" inputMode="email" autoComplete="email" value={details.email} onChange={(e) => set("email", e.target.value)} className="mt-1 h-12 rounded-xl border-au-line bg-au-card text-au-ink" /></div>
+        <div><Label htmlFor="au-name">Full name</Label><Input id="au-name" autoComplete="shipping name" value={details.name} onChange={(e) => set("name", e.target.value)} className="mt-1 h-12 rounded-xl border-au-line bg-au-card text-au-ink" /></div>
+        <div><Label htmlFor="au-phone">Phone (optional)</Label><Input id="au-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="0412 345 678" value={details.phone} onChange={(e) => set("phone", e.target.value)} className="mt-1 h-12 rounded-xl border-au-line bg-au-card text-au-ink" /></div>
+        <div><Label htmlFor="au-postcode">Postcode</Label><div className="mt-1 flex items-center gap-2"><Input id="au-postcode" inputMode="numeric" autoComplete="shipping postal-code" placeholder="2000" maxLength={4} value={details.postcode} onChange={(e) => set("postcode", e.target.value.replace(/\D/g, "").slice(0, 4))} className="h-12 rounded-xl border-au-line bg-au-card text-au-ink" />{lookingUp && <Loader2 className="h-4 w-4 animate-spin text-au-brand" />}</div></div>
+        <div><Label htmlFor="au-state">State / territory</Label><Select value={details.state} onValueChange={(value) => set("state", value)}><SelectTrigger id="au-state" className="mt-1 h-12 rounded-xl border-au-line bg-au-card text-au-ink"><SelectValue placeholder="Choose state" /></SelectTrigger><SelectContent>{AU_STATES.map(([code, name]) => <SelectItem key={code} value={code}>{name}</SelectItem>)}</SelectContent></Select></div>
+        <div className="sm:col-span-2"><Label htmlFor="au-city">Suburb / city</Label><Input id="au-city" autoComplete="shipping address-level2" value={details.city} onChange={(e) => set("city", e.target.value)} className="mt-1 h-12 rounded-xl border-au-line bg-au-card text-au-ink" /></div>
+        <div className="sm:col-span-2"><Label htmlFor="au-line1">Street address</Label><Input id="au-line1" autoComplete="shipping address-line1" value={details.line1} onChange={(e) => set("line1", e.target.value)} className="mt-1 h-12 rounded-xl border-au-line bg-au-card text-au-ink" /></div>
+        <div className="sm:col-span-2"><Label htmlFor="au-line2">Apartment, unit (optional)</Label><Input id="au-line2" autoComplete="shipping address-line2" value={details.line2} onChange={(e) => set("line2", e.target.value)} className="mt-1 h-12 rounded-xl border-au-line bg-au-card text-au-ink" /></div>
       </div>
       <p className="mt-3 flex items-center gap-2 text-xs text-au-mute"><MapPin className="h-4 w-4" />Delivery to Australian addresses only.</p>
       {error && <p className="mt-4 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error}</p>}

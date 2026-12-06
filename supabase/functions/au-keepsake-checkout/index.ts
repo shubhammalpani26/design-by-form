@@ -1,7 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@4";
-import { AU_STATE_CODES, auDispatchEstimate, auPhoneInternational, priceAuOrder, validAuPhone, validAuPostcode } from "../_shared/auKeepsake.ts";
+import { AU_STATE_CODES, auDispatchEstimate, auPhoneInternational, priceAuOrder, validAuPhoneWhenProvided, validAuPostcode } from "../_shared/auKeepsake.ts";
 import { hashAuIp, requestIp } from "../_shared/auPreviewUsage.ts";
 import { createRazorpayOrder, fetchRazorpayOrder, fetchRazorpayPayment, razorpayConfigured, razorpayKeyId, verifyPaymentSignature } from "../_shared/razorpay.ts";
 import { trackingFromRequest } from "../_shared/metaCapi.ts";
@@ -11,7 +11,7 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 const CustomerSchema = z.object({
   name: z.string().trim().min(2).max(80),
   email: z.string().trim().email().max(254),
-  phone: z.string().trim().min(8).max(24),
+  phone: z.string().trim().max(24).default(""),
   line1: z.string().trim().min(3).max(120),
   line2: z.string().trim().max(120).default(""),
   city: z.string().trim().min(2).max(60),
@@ -92,7 +92,7 @@ Deno.serve(async (req) => {
     const customer = body.customer;
     if (!AU_STATE_CODES.has(customer.state)) return json({ error: "Choose an Australian state or territory." }, 400);
     if (!validAuPostcode(customer.postcode)) return json({ error: "Enter a four-digit Australian postcode." }, 400);
-    if (!validAuPhone(customer.phone)) return json({ error: "Enter an Australian phone number, such as 0412 345 678." }, 400);
+    if (!validAuPhoneWhenProvided(customer.phone)) return json({ error: "Enter an Australian phone number, such as 0412 345 678, or leave it blank." }, 400);
     if (!/^https?:\/\//.test(body.returnUrl)) return json({ error: "Invalid return URL." }, 400);
     const priced = priceAuOrder(body);
     if (priced.printQuantity > 0 && !body.frameColor) return json({ error: "Choose a frame colour." }, 400);
@@ -114,7 +114,7 @@ Deno.serve(async (req) => {
 
     const items = [
       ...(priced.printQuantity ? [{ key: "framed_print", name: "Framed print", detail: `30×40 cm · ${body.frameColor} frame`, quantity: priced.printQuantity, unitAud: 89, amountAud: priced.printCents / 100 }] : []),
-      ...(priced.mugQuantity ? [{ key: "mug", name: "11oz mug", detail: "Your approved design", quantity: priced.mugQuantity, unitAud: 34.95, amountAud: priced.mugCents / 100 }] : []),
+      ...(priced.mugQuantity ? [{ key: "mug", name: "Photo mug", detail: "Your approved design", quantity: priced.mugQuantity, unitAud: 34.95, amountAud: priced.mugCents / 100 }] : []),
       ...(priced.sculptureAdded ? [{ key: "sculpture", name: "Hand-finished pet sculpture", detail: "Made in the USA · ships separately", quantity: 1, unitAud: 139, amountAud: 139 }] : []),
     ];
     const dispatchEstimate = auDispatchEstimate(new Date(preview.approved_at));
@@ -151,7 +151,7 @@ Deno.serve(async (req) => {
       dispatch_estimate: dispatchEstimate,
       meta_tracking: trackingFromRequest(req, body.tracking),
     }).select("id").single();
-    if (error || !order) return json({ error: "We couldn't start your pre-order. Please try again." }, 500);
+    if (error || !order) return json({ error: "We couldn't start your order. Please try again." }, 500);
     if (!razorpayConfigured()) return json({ error: "AUD card payments are not available yet. No charge has been made." }, 503);
 
     try {
@@ -175,7 +175,7 @@ Deno.serve(async (req) => {
         totalAud: priced.totalAud,
         dispatchEstimate,
         description: `Nyzora Australia keepsake pre-order — ${items.map((item) => `${item.name} ×${item.quantity}`).join(", ")}`,
-        prefill: { name: customer.name, email: customer.email, contact: auPhoneInternational(customer.phone) },
+        prefill: { name: customer.name, email: customer.email, contact: customer.phone ? auPhoneInternational(customer.phone) : undefined },
       });
     } catch (paymentError) {
       console.error("AU Razorpay order failed", paymentError);

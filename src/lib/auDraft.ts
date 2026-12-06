@@ -1,3 +1,5 @@
+import type { AuCheckoutDetails } from "@/components/au/types";
+
 export interface AuDraft {
   savedAt: number;
   path: "upload" | "ai";
@@ -7,6 +9,7 @@ export interface AuDraft {
   mugQuantity: number;
   frameColor: "black" | "white" | "oak";
   sculptureAdded: boolean;
+  checkoutDetails?: AuCheckoutDetails;
 }
 const DB = "nyzora-au-keepsake";
 const STORE = "draft";

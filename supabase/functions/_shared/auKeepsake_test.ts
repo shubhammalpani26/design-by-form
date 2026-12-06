@@ -1,5 +1,5 @@
 import { assertEquals, assertThrows } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { auDispatchEstimate, auPhoneInternational, priceAuOrder, validAuPhone, validAuPostcode } from "./auKeepsake.ts";
+import { auDispatchEstimate, auPhoneInternational, priceAuOrder, validAuPhone, validAuPhoneWhenProvided, validAuPostcode } from "./auKeepsake.ts";
 
 Deno.test("AU price book charges print, mug and sculpture in AUD cents", () => {
   const priced = priceAuOrder({ printQuantity: 1, mugQuantity: 1, sculptureAdded: true });
@@ -40,6 +40,9 @@ Deno.test("Australian checkout accepts AU phone and four-digit postcode formats"
   assertEquals(validAuPhone("02 9374 4000"), true);
   assertEquals(validAuPhone("+1 315 555 0134"), false);
   assertEquals(validAuPhone(""), false);
+  assertEquals(validAuPhoneWhenProvided(""), true);
+  assertEquals(validAuPhoneWhenProvided("0412 345 678"), true);
+  assertEquals(validAuPhoneWhenProvided("+1 315 555 0134"), false);
   assertEquals(validAuPostcode("2000"), true);
   assertEquals(validAuPostcode("200"), false);
 });

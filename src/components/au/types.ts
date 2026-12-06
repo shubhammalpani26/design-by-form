@@ -12,3 +12,14 @@ export interface AuDesign {
   sculpturePreviewId?: string | null;
   sculpturePreviewUrl?: string | null;
 }
+export interface AuCheckoutDetails {
+  name: string;
+  email: string;
+  phone: string;
+  line1: string;
+  line2: string;
+  city: string;
+  state: string;
+  postcode: string;
+}
+export const emptyAuCheckoutDetails: AuCheckoutDetails = { name: "", email: "", phone: "", line1: "", line2: "", city: "", state: "", postcode: "" };

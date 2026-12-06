@@ -84,6 +84,10 @@ export function validAuPhone(raw: string): boolean {
   return /^(?:61|0)?[23478]\d{8}$/.test(digits);
 }
 
+export function validAuPhoneWhenProvided(raw: string): boolean {
+  return !raw.trim() || validAuPhone(raw);
+}
+
 export function auPhoneInternational(raw: string): string {
   const digits = raw.replace(/\D/g, "").replace(/^(?:61|0)/, "");
   return `+61${digits}`;
