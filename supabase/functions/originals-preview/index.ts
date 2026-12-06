@@ -1,3 +1,4 @@
+import { imageSize, looksLikeMultiPanel, parseQcVerdict, QC_PROMPT } from "../_shared/previewQc.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { PLINTH_SHAPE } from "../_shared/plinthPrompt.ts";
@@ -321,14 +322,15 @@ Deno.serve(async (req) => {
     };
     const colourWord = COLOUR_WORDS[String(pz.colorLabel ?? "")] ?? "one single";
     const singleColourRule = ` HARD CONSTRAINT — ONE COLOUR (overrides everything above, including the photo): the whole piece is printed from a single ${colourWord} PLA filament. Sculpture, face, eyes, nose, muzzle, fur markings, plinth and lettering are all exactly the same ${colourWord} colour. Do NOT copy any colours or markings from the photo — no grey or white muzzle, no darker eyes or nose, no patches, no two-tone, no gradient, no paint, no contrasting base. Markings and eyes may appear only as sculpted shape and shadow, never as a different colour. Any second colour is a failed render.`;
-    const effectivePrompt = `${prompt}${productionAppearance}${expressionRule}${printability}${revision}${photoIsolation}${singleColourRule}`;
+    const compositionRule = " HARD CONSTRAINT — composition: a single square (1:1) product photo of ONE sculpture only, never two or more side by side, never a before/after or multiple views. The bust's chest is centred left-to-right on the base and faces the same direction as the base's front face; the base's front face and the pet's chest point toward the camera together, seen at the same slight three-quarter angle, so the bust and base read as one aligned object.";
+    const effectivePrompt = `${prompt}${productionAppearance}${expressionRule}${printability}${revision}${photoIsolation}${singleColourRule}${compositionRule}`;
     const content: unknown[] = [{ type: "text", text: effectivePrompt }];
     if (sourceUrl) content.unshift({ type: "image_url", image_url: { url: sourceUrl } });
 
     let previewDataUrl: string | undefined;
-    const MODELS = ["google/gemini-3-pro-image-preview", "google/gemini-2.5-flash-image"];
-    for (let attempt = 0; attempt < MODELS.length + 1 && !previewDataUrl; attempt++) {
-      const model = MODELS[Math.min(attempt, MODELS.length - 1)];
+    const MODELS = ["google/gemini-3-pro-image", "google/gemini-3-pro-image", "google/gemini-2.5-flash-image"];
+    for (let attempt = 0; attempt < MODELS.length && !previewDataUrl; attempt++) {
+      const model = MODELS[attempt];
       const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
         method: "POST",
         headers: { Authorization: `Bearer ${LOVABLE_API_KEY}`, "Content-Type": "application/json" },
@@ -358,7 +360,15 @@ Deno.serve(async (req) => {
       }
       const data = await res.json();
       previewDataUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
-      if (!previewDataUrl) console.error("no image returned", model, JSON.stringify(data).slice(0, 400));
+      if (!previewDataUrl) { console.error("no image returned", model, JSON.stringify(data).slice(0, 400)); continue; }
+      // Trust gate: never show two busts side by side or a bust sliding off its base.
+      const bytes = decodeDataUrl(previewDataUrl)?.bytes;
+      let qc = bytes && looksLikeMultiPanel(imageSize(bytes)) ? { ok: false, reason: "multi-panel" } : { ok: true, reason: "" };
+      if (qc.ok) qc = await reviewPreview(previewDataUrl, LOVABLE_API_KEY);
+      if (!qc.ok) {
+        console.warn("preview rejected by QC", model, qc.reason);
+        previewDataUrl = undefined;
+      }
     }
 
     if (!previewDataUrl) return json({ error: "We couldn't render that one. Try a clearer, well-lit photo." }, 502);
@@ -429,3 +439,21 @@ Deno.serve(async (req) => {
     return json({ error: "Something went wrong. Please try again." }, 500);
   }
 });
+
+async function reviewPreview(dataUrl: string, key: string): Promise<{ ok: boolean; reason: string }> {
+  try {
+    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "google/gemini-3.1-flash-lite",
+        messages: [{ role: "user", content: [{ type: "image_url", image_url: { url: dataUrl } }, { type: "text", text: QC_PROMPT }] }],
+      }),
+    });
+    if (!res.ok) return { ok: true, reason: `qc-unavailable-${res.status}` };
+    const data = await res.json();
+    return parseQcVerdict(String(data.choices?.[0]?.message?.content ?? ""));
+  } catch {
+    return { ok: true, reason: "qc-error" };
+  }
+}
