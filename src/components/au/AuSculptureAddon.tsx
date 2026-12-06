@@ -5,9 +5,9 @@ import { Button } from "@/components/ui/button";
 import { getSku } from "@/data/originalsSkus";
 import { findOriginalsColor } from "@/lib/originalsColors";
 import { trackAuKeepsakeEvent } from "@/lib/auMeta";
-import cooper from "@/assets/au-keepsakes/au-sculpture-cooper.jpg.asset.json";
-import biscuit from "@/assets/au-keepsakes/au-sculpture-biscuit.jpg.asset.json";
-import clover from "@/assets/au-keepsakes/au-sculpture-clover.jpg.asset.json";
+import nyraNalaa from "@/assets/au-keepsakes/au-nyra-nalaa-console.jpg.asset.json";
+import nalaa from "@/assets/au-keepsakes/au-nalaa-coffee-table.jpg.asset.json";
+import nyra from "@/assets/au-keepsakes/au-nyra-studio-engraved.jpg.asset.json";
 import type { AuDesign, AuPhoto } from "./types";
 
 async function fnError(error: unknown, fallback: string) {
@@ -59,9 +59,9 @@ export function AuSculptureAddon({ design, photos, added, onAdded, onDesign }: {
   return <section className="rounded-2xl border border-au-line bg-au-card p-4 sm:p-5" aria-labelledby="au-sculpture-title">
     <div className="flex items-start gap-3"><div className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-au-brand/10 text-au-brand"><Box className="h-5 w-5" /></div><div><p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-au-accent">Premium add-on</p><h3 id="au-sculpture-title" className="mt-1 font-sans text-2xl font-semibold text-au-ink">See {name} as a hand-finished sculpture</h3><p className="mt-2 text-sm leading-6 text-au-mute">Made in the USA from the same pet photo. Shipped separately; estimated dispatch is 7–8 business days after payment, outside the keepsake's 7-working-day promise.</p></div></div>
     {(loading || !design.sculpturePreviewUrl) && <div className="mt-4 grid grid-cols-3 gap-2">{[
-      { image: cooper.url, alt: "Cooper sculpture displayed on a mantel" },
-      { image: biscuit.url, alt: "Biscuit sculpture displayed on a bedside table" },
-      { image: clover.url, alt: "Clover rabbit sculpture displayed on a shelf" },
+      { image: nyraNalaa.url, alt: "Nyra and Nalaa sculptures displayed together on a console" },
+      { image: nalaa.url, alt: "Nalaa sculpture displayed on a coffee table" },
+      { image: nyra.url, alt: "Nyra sculpture with engraved name and years" },
     ].map((photo) => <img key={photo.image} src={photo.image} alt={photo.alt} className="aspect-[3/4] w-full rounded-xl border border-au-line object-cover" />)}</div>}
     {loading && <div className="mt-4 rounded-xl bg-au-brand p-4 text-au-brand-foreground" role="status"><Loader2 className="mr-2 inline h-5 w-5 animate-spin" />Creating {name}'s sculpture preview. These real finished pieces show the physical object while you wait.</div>}
     {error && <p className="mt-4 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive" role="alert">{error}</p>}

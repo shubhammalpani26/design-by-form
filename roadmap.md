@@ -1,5 +1,13 @@
 # Roadmap
 
+## Australia keepsake friction pass (2026-12-06)
+- [ ] Remove duplicated product merchandising and reassurance lines; simplify low-resolution guidance
+- [ ] Replace the mug mockup with the supplied blank mug and a curved, shaded print preview
+- [ ] Use the supplied wire-free Nyra/Nalaa photos and the main Nyzora wordmark
+- [ ] Show Save my design only on an exit attempt, with a truthful 48-hour save window
+- [ ] Take shoppers from their finished preview directly to checkout; retain optional sculpture add-on
+- [ ] Verify the revised mobile flow, saved-design exit prompt, mug rendering and unpaid AUD checkout
+
 ## Australia keepsake testing feedback (2026-12-06)
 - [x] Replace technical photo-resolution warnings with simple, reassuring guidance while retaining the low-resolution check
 - [x] Move keepsake and frame selection before upload; use clear mug wording and Nyzora typography

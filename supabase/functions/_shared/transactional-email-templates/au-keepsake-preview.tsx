@@ -18,13 +18,13 @@ const Email = (props: Props) => {
       <Heading style={h1}>{props.reminder ? 'Still thinking it over?' : title}</Heading>
       {image ? <Img src={image} alt={title} style={hero} /> : null}
       <Text style={body}>{props.reminder
-        ? 'Your keepsake design is saved here. Open it to choose a framed print or mug whenever you are ready.'
-        : 'Your design is saved. Open it to approve the preview, choose your frame or mug, and see the pre-order total in Australian dollars.'}</Text>
+        ? 'Your keepsake design is still saved. Open it to choose a framed print or photo mug and check out in Australian dollars.'
+        : 'Your design is saved for 48 hours. Open your private link to see your keepsakes and check out in Australian dollars.'}</Text>
       {link ? <Section style={{ margin: '20px 0' }}><Button href={link} style={button}>Open my saved design</Button></Section> : null}
-      <Text style={body}>Framed 30×40 cm print A$89 · 11oz mug A$34.95. Keepsakes are made in Australia and ship within 7 working days from design approval.</Text>
+      <Text style={body}>Framed 30×40 cm print A$89 · Photo mug A$34.95. Keepsakes are made in Australia and ship within 7 working days from design approval.</Text>
       <Hr style={hr} /><Text style={muted}>{props.reminder
-        ? 'This is your one reminder, as requested. No more reminders will follow.'
-        : 'You asked for this preview by email. We will send one gentle reminder in 2 days, and nothing else.'} Questions? Reply or write to contact@nyzora.ai.</Text>
+        ? 'This is your one reminder, as requested. Your private link works for 48 hours from when you saved the design.'
+        : 'You asked to save this preview. We will send one gentle reminder tomorrow, and nothing else.'} Questions? Reply or write to contact@nyzora.ai.</Text>
     </Container></Body></Html>
 }
 

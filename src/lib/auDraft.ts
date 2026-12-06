@@ -44,7 +44,7 @@ export async function loadAuDraft(): Promise<AuDraft | null> {
       req.onerror = () => reject(req.error);
     });
     db.close();
-    return value && Date.now() - value.savedAt < 7 * 86400_000 ? value : null;
+    return value && Date.now() - value.savedAt < 48 * 60 * 60 * 1000 ? value : null;
   } catch { return null; }
 }
 export async function clearAuDraft() {

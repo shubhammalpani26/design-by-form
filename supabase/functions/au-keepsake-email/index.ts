@@ -3,7 +3,8 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@4";
 import { sendAppEmail } from "../_shared/appEmail.ts";
 import { hashAuIp, requestIp } from "../_shared/auPreviewUsage.ts";
-import { decideReminder, MAX_OPTINS_PER_EMAIL_PER_DAY, MAX_OPTINS_PER_NETWORK_PER_DAY, MAX_PREVIEW_AGE_MS, normalizeEmail, reminderDueAt } from "../_shared/previewEmail.ts";
+import { decideReminder, MAX_OPTINS_PER_EMAIL_PER_DAY, MAX_OPTINS_PER_NETWORK_PER_DAY, MAX_PREVIEW_AGE_MS, normalizeEmail } from "../_shared/previewEmail.ts";
+import { auPreviewReminderDueAt, auSavedPreviewExpired } from "../_shared/auSavedPreview.ts";
 import { requireCaller, unauthorized } from "../_shared/requireCaller.ts";
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -29,8 +30,9 @@ Deno.serve(async (req) => {
 
   try {
     if (body.action === "restore") {
-      const { data: optin } = await admin.from("au_keepsake_email_optins").select("preview_id").eq("token", body.token).maybeSingle();
+      const { data: optin } = await admin.from("au_keepsake_email_optins").select("preview_id, created_at").eq("token", body.token).maybeSingle();
       if (!optin) return json({ error: "That saved preview could not be found." }, 404);
+      if (auSavedPreviewExpired(new Date(optin.created_at))) return json({ error: "This design's 48-hour save period has ended. Please create a fresh design." }, 410);
       const { data: preview } = await admin.from("au_keepsake_previews").select("id, pet_name, design_path, preview_image_url, source_paths, low_resolution, image_width, image_height, approved_at, sculpture_preview_id, sculpture_preview_url").eq("id", optin.preview_id).maybeSingle();
       if (!preview?.preview_image_url) return json({ error: "That saved preview could not be found." }, 404);
       const sourceImageUrls: string[] = [];
@@ -70,7 +72,7 @@ Deno.serve(async (req) => {
           admin.from("au_keepsake_email_optins").select("id", { count: "exact", head: true }).eq("email", email).gte("created_at", since),
         ]);
         if ((byNetwork ?? 0) >= MAX_OPTINS_PER_NETWORK_PER_DAY || (byEmail ?? 0) >= MAX_OPTINS_PER_EMAIL_PER_DAY) return json({ error: "You've saved a few previews today. Please try again tomorrow." }, 429);
-        const { data: inserted, error } = await admin.from("au_keepsake_email_optins").insert({ preview_id: preview.id, email, ip_hash: ipHash, user_id: userId, reminder_due_at: reminderDueAt(new Date()).toISOString() }).select("id, token, sent_at").single();
+        const { data: inserted, error } = await admin.from("au_keepsake_email_optins").insert({ preview_id: preview.id, email, ip_hash: ipHash, user_id: userId, reminder_due_at: auPreviewReminderDueAt(new Date()).toISOString() }).select("id, token, sent_at").single();
         if (error || !inserted) return json({ error: "We couldn't save that email. Please try again." }, 500);
         row = inserted;
       }
@@ -89,6 +91,11 @@ Deno.serve(async (req) => {
     const { data: due } = await admin.from("au_keepsake_email_optins").select("id, preview_id, email, token, created_at").is("reminder_sent_at", null).is("reminder_skipped_reason", null).lte("reminder_due_at", new Date().toISOString()).order("reminder_due_at").limit(50);
     const outcome = { checked: due?.length ?? 0, sent: 0, skipped: 0, failed: 0 };
     for (const row of due ?? []) {
+      if (auSavedPreviewExpired(new Date(row.created_at))) {
+        await admin.from("au_keepsake_email_optins").update({ reminder_skipped_reason: "expired" }).eq("id", row.id);
+        outcome.skipped++;
+        continue;
+      }
       const { data: claimed } = await admin.from("au_keepsake_email_optins").update({ reminder_sent_at: new Date().toISOString() }).eq("id", row.id).is("reminder_sent_at", null).select("id");
       if (!claimed?.length) continue;
       const [{ data: preview }, { count: paidPreview }, { count: paidEmail }] = await Promise.all([
