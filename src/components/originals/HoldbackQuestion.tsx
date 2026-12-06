@@ -22,6 +22,9 @@ export const HOLDBACK_REASONS = [
 
 const DONE_KEY = "nyz_holdback_done";
 const DELAY_MS = 20_000;
+/** The timed question is paused for the Christmas push (owner, Dec 6 2026): until 11:59pm PT Dec 14 the preview flows straight to size + Buy now. */
+export const TIMED_HOLDBACK_PAUSED_UNTIL = Date.parse("2026-12-15T08:00:00Z");
+export const timedHoldbackPaused = (now = Date.now()) => now < TIMED_HOLDBACK_PAUSED_UNTIL;
 
 export function holdbackDone() {
   try {
@@ -97,7 +100,7 @@ export function HoldbackQuestion({ skuSlug, onEvent, hidden }: { skuSlug: string
   const [sent, setSent] = useState(false);
 
   useEffect(() => {
-    if (holdbackDone()) return;
+    if (holdbackDone() || timedHoldbackPaused()) return;
     const id = setTimeout(() => {
       if (holdbackDone()) return;
       setVisible(true);
