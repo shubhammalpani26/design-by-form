@@ -30,4 +30,3 @@
 - Automatic print-file repairs are kept only if they preserve the piece's volume (≤2% loss) and size (±0.5 mm) (`repairKeepsBulk` in `_shared/meshCheck.ts`); why: tidying the mesh must never make a paid piece lighter or smaller.
 - Funnels skip "size_select" (size is pre-picked); holdback answers store no personal data; why: size is optional, answers stay anonymous.
 - Referral earnings use an admin-only order-triggered ledger; codes and payments change through guarded RPCs, and gift files retain shared snapshots; why: payouts stay auditable without sending money or orders.
-- Every Originals preview passes `_shared/previewQc.ts` (wide multi-panel images rejected; a cheap vision check for one bust, centred and facing the base front) before it is shown, with up to 3 render attempts; why: duplicate side-by-side busts and bases misaligned with the bust broke shopper trust (Dec 2026).

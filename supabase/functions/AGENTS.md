@@ -1,1 +1,2 @@
 - Render prompts describe the base only via `supabase/functions/_shared/plinthPrompt.ts`, which must change whenever the printed base shape (`steppedPlinth`) changes; why: previews showed a soft filleted base while prints have a flat block + straight shoulder.
+- Every Originals preview passes `_shared/previewQc.ts` (wide multi-panel images rejected; cheap vision check for one bust, centred and facing the base front), up to 3 render attempts; why: duplicate busts and misaligned bases broke shopper trust (Dec 2026).
