@@ -1,3 +1,4 @@
+import { onTrackingAllowed } from "@/lib/consent";
 import { initMetaPixel, metaTrackingContext, trackMetaCustom, trackMetaStandard } from "@/lib/metaPixel";
 
 let auPageViewFired = false;
@@ -7,8 +8,10 @@ export function trackAuPageView() {
   initMetaPixel();
   const eventId = `au-pv-${crypto.randomUUID()}`;
   trackMetaStandard("PageView", { content_category: "au_keepsake", content_ids: ["au-keepsake"] }, eventId);
+  onTrackingAllowed(() => {
   const tracking = metaTrackingContext();
   if (tracking) void import("@/integrations/supabase/client").then(({ supabase }) => supabase.functions.invoke("meta-capi", { body: { eventName: "PageView", eventId, contentIds: ["au-keepsake"], tracking } })).catch(() => undefined);
+  });
 }
 
 export type AuMetaEvent = "preview_generated" | "sculpture_show" | "sculpture_added";

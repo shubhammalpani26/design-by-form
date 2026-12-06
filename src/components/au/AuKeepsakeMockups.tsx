@@ -10,7 +10,7 @@ const frameClass: Record<AuFrame, string> = {
 export function AuKeepsakeMockups({ image, frame, petName }: { image: string; frame: AuFrame; petName?: string }) {
   return <div className="grid grid-cols-1 gap-4 sm:grid-cols-2" aria-label="Your design on the keepsakes">
     <div className="rounded-2xl border border-au-line bg-au-product p-5">
-      <div className={`mx-auto aspect-[3/4] w-[72%] p-2 shadow-medium ${frameClass}`}>
+      <div className={`mx-auto aspect-[3/4] w-[72%] p-2 shadow-medium ${frameClass[frame]}`}>
         <div className="h-full w-full bg-au-frame-mat p-4 sm:p-5">
           <img src={image} alt={`${petName || "Your"} framed print preview`} className="h-full w-full object-cover" />
         </div>

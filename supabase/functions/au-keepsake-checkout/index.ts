@@ -15,7 +15,7 @@ const CustomerSchema = z.object({
   line1: z.string().trim().min(3).max(120),
   line2: z.string().trim().max(120).default(""),
   city: z.string().trim().min(2).max(60),
-  state: z.string().trim().toUpperCase().length(3),
+  state: z.string().trim().toUpperCase().min(2).max(3),
   postcode: z.string().trim().regex(/^\d{4}$/),
 });
 const CreateSchema = z.object({
@@ -144,7 +144,7 @@ Deno.serve(async (req) => {
       preview_image_url: preview.preview_image_url,
       sculpture_preview_id: body.sculptureAdded ? preview.sculpture_preview_id : null,
       sculpture_preview_url: body.sculptureAdded ? preview.sculpture_preview_url : null,
-      sculpture_fulfillment_status: body.sculptureAdded ? "awaiting_payment" : "not_added",
+      sculpture_fulfillment_status: body.sculptureAdded ? "awaiting_admin_approval" : "not_added",
       total_aud: priced.totalAud,
       currency: "AUD",
       approved_at: preview.approved_at,
