@@ -190,6 +190,27 @@
       "when": 1795894410661,
       "tag": "0026_tighten_open_policies",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796563074015,
+      "tag": "0027_australia_keepsake_preorders",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796563085325,
+      "tag": "0028_index_au_sculpture_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1796563103175,
+      "tag": "0029_admin_read_au_keepsake_uploads",
+      "breakpoints": true
     }
   ]
 }

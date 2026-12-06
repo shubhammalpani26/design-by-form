@@ -20,6 +20,9 @@ import Home from "./pages/Home";
 import OriginalsHome from "./pages/OriginalsHome";
 const OriginalDetail = lazyWithRetry(() => import("./pages/OriginalDetail"));
 const OriginalsReturn = lazyWithRetry(() => import("./pages/OriginalsReturn"));
+const AuKeepsakeLanding = lazyWithRetry(() => import("./pages/AuKeepsakeLanding"));
+const AuKeepsakeReturn = lazyWithRetry(() => import("./pages/AuKeepsakeReturn"));
+const AuKeepsakeTerms = lazyWithRetry(() => import("./pages/AuKeepsakeTerms"));
 const MyOrders = lazyWithRetry(() => import("./pages/MyOrders"));
 const MyPreviews = lazyWithRetry(() => import("./pages/MyPreviews"));
 const Reviews = lazyWithRetry(() => import("./pages/Reviews"));
@@ -145,6 +148,9 @@ const App = () => (
               <Route path="/" element={<OriginalsHome />} />
               <Route path="/originals/:slug" element={<OriginalDetail />} />
               <Route path="/originals/checkout/return" element={<OriginalsReturn />} />
+              <Route path="/au/pet-keepsakes" element={<AuKeepsakeLanding />} />
+              <Route path="/au/pet-keepsakes/return" element={<AuKeepsakeReturn />} />
+              <Route path="/au/pet-keepsakes/terms" element={<AuKeepsakeTerms />} />
               <Route path="/orders" element={<MyOrders />} />
               <Route path="/my-previews" element={<MyPreviews />} />
               <Route path="/reviews" element={<Reviews />} />

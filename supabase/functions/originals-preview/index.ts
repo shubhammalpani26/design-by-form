@@ -3,6 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { PLINTH_SHAPE } from "../_shared/plinthPrompt.ts";
 import { nameFromRevision } from "../_shared/revisionName.ts";
+import { auPreviewAllowance, hashAuIp, requestIp } from "../_shared/auPreviewUsage.ts";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -47,6 +48,8 @@ Deno.serve(async (req) => {
     const tweak = typeof personalization.tweak === "string"
       ? personalization.tweak.trim().slice(0, 500)
       : "";
+    const auChannel = body.channel === "au_keepsake";
+    if (auChannel) personalization.flow = "au_keepsake";
 
     // Only the six colours we actually sell may be saved with a preview.
     // The site picker always sends one of these; anything else is a crafted
@@ -88,8 +91,8 @@ Deno.serve(async (req) => {
       userId = data?.user?.id ?? null;
     }
 
-    const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
-    const ipHash = await hashIp(ip);
+    const ip = requestIp(req);
+    const ipHash = auChannel ? await hashAuIp(ip) : await hashIp(ip);
 
     // Visitors blocked by an admin (e.g. abusive uploads) cannot generate.
     {
@@ -113,41 +116,56 @@ Deno.serve(async (req) => {
       unlimited = isAdmin === true;
     }
 
-    if (!unlimited && !userId) {
-      // Guests get 2 renders per network per day, then must sign in.
-      const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-      const { count: guestCount } = await admin
-        .from("originals_previews")
-        .select("id", { count: "exact", head: true })
-        .eq("ip_hash", ipHash)
-        .is("user_id", null)
-        // photo_screen is NULL for template pieces (no photo to screen), and
-        // `NOT (NULL LIKE 'rejected%')` is NULL in SQL — those rows must still
-        // count toward the cap.
-        .or("photo_screen.is.null,photo_screen.not.like.rejected%")
-        .gte("created_at", since);
-      if ((guestCount ?? 0) >= 2) {
+    if (auChannel) {
+      // The AU test has one shared allowance across AI portraits and sculpture
+      // previews. This branch is deliberately isolated from the US 2-guest /
+      // 4-account rules below.
+      const allowance = await auPreviewAllowance(admin, { userId, ipHash });
+      unlimited = allowance.unlimited;
+      used = allowance.used;
+      if (!allowance.allowed) {
         return json({
-          error: "Sign in to keep creating previews — it's free and keeps your renders saved.",
-          code: "SIGNIN_REQUIRED",
-        }, 401);
-      }
-    }
-    if (!unlimited && userId) {
-      // Signed-in shoppers: 4 per day per account, regardless of network.
-      const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-      const { count } = await admin
-        .from("originals_previews")
-        .select("id", { count: "exact", head: true })
-        .eq("user_id", userId)
-        .or("photo_screen.is.null,photo_screen.not.like.rejected%")
-        .gte("created_at", since);
-      used = count ?? 0;
-      if (used >= FREE_PREVIEWS_PER_DAY) {
-        return json({
-          error: "You've used your free previews for today. Order a piece to keep going, or come back tomorrow.",
+          error: "You've used today's four design previews. Please come back tomorrow — your approved design is still saved.",
           code: "PREVIEW_LIMIT",
         }, 429);
+      }
+    } else {
+      if (!unlimited && !userId) {
+        // Guests get 2 renders per network per day, then must sign in.
+        const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+        const { count: guestCount } = await admin
+          .from("originals_previews")
+          .select("id", { count: "exact", head: true })
+          .eq("ip_hash", ipHash)
+          .is("user_id", null)
+          // photo_screen is NULL for template pieces (no photo to screen), and
+          // `NOT (NULL LIKE 'rejected%')` is NULL in SQL — those rows must still
+          // count toward the cap.
+          .or("photo_screen.is.null,photo_screen.not.like.rejected%")
+          .gte("created_at", since);
+        if ((guestCount ?? 0) >= 2) {
+          return json({
+            error: "Sign in to keep creating previews — it's free and keeps your renders saved.",
+            code: "SIGNIN_REQUIRED",
+          }, 401);
+        }
+      }
+      if (!unlimited && userId) {
+        // Signed-in shoppers: 4 per day per account, regardless of network.
+        const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+        const { count } = await admin
+          .from("originals_previews")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", userId)
+          .or("photo_screen.is.null,photo_screen.not.like.rejected%")
+          .gte("created_at", since);
+        used = count ?? 0;
+        if (used >= FREE_PREVIEWS_PER_DAY) {
+          return json({
+            error: "You've used your free previews for today. Order a piece to keep going, or come back tomorrow.",
+            code: "PREVIEW_LIMIT",
+          }, 429);
+        }
       }
     }
 

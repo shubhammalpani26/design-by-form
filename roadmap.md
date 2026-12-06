@@ -1,5 +1,16 @@
 # Roadmap
 
+## Australia keepsake demand test (2026-12-06)
+- [x] Verify the live Razorpay account accepts AUD with an unpaid A$1 provider order; no charge and no currency fallback
+- [x] Build the Australia-only landing page with supplied real imagery, both design paths, low-resolution guidance and instant product previews
+- [x] Add shared four-AI-previews-per-day accounting, portrait tweaks/email opt-in, and on-demand sculpture preview/add-on
+- [x] Add server-priced AUD Razorpay pre-orders, Australian addresses, dispatch estimates, payment verification and confirmation emails
+- [x] Add admin AU fulfilment with original design downloads and separate keepsake/sculpture sent controls; no automatic fulfilment
+- [x] Add consent-gated, AU-distinguishable Meta browser/server events and AUD Purchase confirmation
+- [x] Test phone-sized upload and AI paths, low-res warning, sculpture add-on and unpaid Sydney checkout; clean QA records; 159 shared server tests pass
+- [x] Leave UK/EU, Etsy, blanket, US keepsake add-on and existing US sculpture funnel untouched
+- Owner testing still required after publish: complete a real A$ payment, receive the confirmation email, and confirm Meta received one deduplicated AUD Purchase. Test tracking was deliberately intercepted, so provider receipt is not claimed.
+
 ## Mobile checkout (2026-12-04)
 - [x] Make phone optional in form and order creation; 9 phone/pricing tests passed
 - [x] Keep mobile Pay visible and checkout summary below the header; keep promo box open

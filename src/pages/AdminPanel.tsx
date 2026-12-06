@@ -11,6 +11,7 @@ import { UsersManagement } from "@/components/admin/UsersManagement";
 import { OrdersManagement } from "@/components/admin/OrdersManagement";
 import { PrintFarmManagement } from "@/components/admin/PrintFarmManagement";
 import { OriginalsFulfillmentManagement } from "@/components/admin/OriginalsFulfillmentManagement";
+import { AuKeepsakeOrders } from "@/components/admin/AuKeepsakeOrders";
 import PrintValidationLog from "@/components/admin/PrintValidationLog";
 import { NotificationsManagement } from "@/components/admin/NotificationsManagement";
 import { CreditsManagement } from "@/components/admin/CreditsManagement";
@@ -186,8 +187,9 @@ export default function AdminPanel() {
             <PrintFarmManagement />
           </TabsContent>
 
-          <TabsContent value="originals-ops">
+          <TabsContent value="originals-ops" className="space-y-8">
             <OriginalsFulfillmentManagement />
+            <AuKeepsakeOrders />
           </TabsContent>
           <TabsContent value="ads" className="space-y-4">
             <HelperSection helper="ads" />

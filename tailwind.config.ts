@@ -16,6 +16,7 @@ export default {
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
         display: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        'au-display': ['Fraunces', 'Georgia', 'serif'],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -24,6 +25,22 @@ export default {
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         bronze: "hsl(var(--color-bronze))",
+        au: {
+          paper: "hsl(var(--au-paper))",
+          card: "hsl(var(--au-card))",
+          ink: "hsl(var(--au-ink))",
+          mute: "hsl(var(--au-mute))",
+          line: "hsl(var(--au-line))",
+          brand: "hsl(var(--au-brand))",
+          "brand-foreground": "hsl(var(--au-brand-foreground))",
+          accent: "hsl(var(--au-accent))",
+          "accent-foreground": "hsl(var(--au-accent-foreground))",
+          product: "hsl(var(--au-product))",
+          "frame-black": "hsl(var(--au-frame-black))",
+          "frame-white": "hsl(var(--au-frame-white))",
+          "frame-oak": "hsl(var(--au-frame-oak))",
+          "frame-mat": "hsl(var(--au-frame-mat))",
+        },
         primary: {
           DEFAULT: "hsl(var(--primary))",
           foreground: "hsl(var(--primary-foreground))",

@@ -1,0 +1,1 @@
+CREATE POLICY admin_read_au_keepsake_uploads ON storage.objects FOR SELECT TO authenticated USING (bucket_id = 'au-keepsake-uploads' AND (select public.has_role((select auth.uid()), 'admin')));

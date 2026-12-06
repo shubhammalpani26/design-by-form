@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@400;500;600;700&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -48,6 +48,20 @@
 
     /* Custom design tokens */
     --color-bronze: 30 40% 42%;
+    --au-paper: 38 32% 94%;
+    --au-card: 42 100% 98%;
+    --au-ink: 30 9% 11%;
+    --au-mute: 32 7% 40%;
+    --au-line: 35 24% 85%;
+    --au-brand: 159 33% 27%;
+    --au-brand-foreground: 42 100% 98%;
+    --au-accent: 20 53% 51%;
+    --au-accent-foreground: 42 100% 98%;
+    --au-product: 35 30% 90%;
+    --au-frame-black: 30 9% 11%;
+    --au-frame-white: 42 100% 98%;
+    --au-frame-oak: 30 38% 59%;
+    --au-frame-mat: 42 100% 98%;
     --gradient-hero: linear-gradient(135deg, hsl(24 25% 22%), hsl(30 20% 28%));
     --gradient-subtle: linear-gradient(180deg, hsl(40 18% 97%), hsl(35 15% 94%));
     --shadow-soft: 0 4px 24px -6px hsl(24 20% 20% / 0.08);

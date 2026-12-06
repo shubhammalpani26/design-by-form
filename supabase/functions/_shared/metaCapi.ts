@@ -31,13 +31,15 @@ export function trackingFromRequest(req: Request, raw: unknown): MetaTracking | 
 }
 
 export async function sendMetaEvent(ev: {
-  eventName: "Purchase" | "InitiateCheckout";
+  eventName: "Purchase" | "InitiateCheckout" | "PageView" | "AuKeepsakePreviewGenerated" | "AuKeepsakeSculptureShow" | "AuKeepsakeSculptureAdded";
   eventId: string;
   eventTime?: number;
   tracking: MetaTracking;
   valueUsd?: number;
+  valueAud?: number;
   contentIds?: string[];
   numItems?: number;
+  designPath?: "upload" | "ai";
 }): Promise<boolean> {
   const lovableKey = Deno.env.get("LOVABLE_API_KEY");
   const connKey = Deno.env.get("META_ADS_API_KEY");
@@ -60,9 +62,12 @@ export async function sendMetaEvent(ev: {
       event_source_url: ev.tracking.sourceUrl ?? "https://nyzora.ai/",
       user_data,
       custom_data: {
-        currency: "USD",
+        ...(ev.valueAud != null || ev.valueUsd != null ? { currency: ev.valueAud != null ? "AUD" : "USD" } : {}),
         ...(ev.valueUsd != null ? { value: Math.round(ev.valueUsd * 100) / 100 } : {}),
+        ...(ev.valueAud != null ? { value: Math.round(ev.valueAud * 100) / 100 } : {}),
         ...(ev.contentIds?.length ? { content_ids: ev.contentIds, content_type: "product" } : {}),
+        ...(ev.eventName.startsWith("AuKeepsake") || ev.tracking.sourceUrl?.includes("/au/pet-keepsakes") ? { content_category: "au_keepsake" } : {}),
+        ...(ev.designPath ? { design_path: ev.designPath } : {}),
         ...(ev.numItems ? { num_items: ev.numItems } : {}),
       },
     }],

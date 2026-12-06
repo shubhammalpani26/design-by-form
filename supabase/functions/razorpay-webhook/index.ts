@@ -4,6 +4,7 @@ import {
   verifyRazorpayWebhook,
 } from "../_shared/razorpay.ts";
 import { markOriginalsFailed, markOriginalsPaid } from "../_shared/originalsPaid.ts";
+import { markAuKeepsakeFailed, markAuKeepsakePaid } from "../_shared/auKeepsakePaid.ts";
 
 /**
  * Razorpay webhook for Originals orders. Source of truth for the receipt: the
@@ -41,9 +42,13 @@ Deno.serve(async (req) => {
     if (type === "payment.captured" || type === "order.paid") {
       // Re-read from Razorpay so a spoof-shaped payload can never mark an order paid.
       const order = await fetchRazorpayOrder(providerOrderId);
-      if (order?.status === "paid") await markOriginalsPaid(providerOrderId, paymentId, email);
+      if (order?.status === "paid") {
+        const au = await markAuKeepsakePaid(providerOrderId, paymentId, email, order.amount_paid, order.currency);
+        if (!au.found) await markOriginalsPaid(providerOrderId, paymentId, email);
+      }
     } else if (type === "payment.failed") {
-      await markOriginalsFailed(providerOrderId);
+      const au = await markAuKeepsakeFailed(providerOrderId);
+      if (!au.found) await markOriginalsFailed(providerOrderId);
     } else {
       console.log("Unhandled Razorpay event:", type);
     }

@@ -46,8 +46,9 @@ export function initMetaPixel() {
   script.src = "https://connect.facebook.net/en_US/fbevents.js";
   document.head.appendChild(script);
 
-  window.fbq("init", PIXEL_ID);
-  window.fbq("track", "PageView");
+  window.fbq("init", PIXEL_ID, {}, { agent: "lovable" });
+  // The AU page emits its own paired browser/server PageView after this init.
+  if (window.location.pathname !== "/au/pet-keepsakes") window.fbq("track", "PageView");
 }
 
 function track(event: string, params?: Record<string, unknown>, eventId?: string) {
@@ -58,6 +59,18 @@ function track(event: string, params?: Record<string, unknown>, eventId?: string
   onTrackingAllowed(() => {
     initMetaPixel();
     window.fbq?.("track", event, params ?? {}, eventId ? { eventID: eventId } : undefined);
+  });
+}
+
+export function trackMetaStandard(event: string, params: Record<string, unknown>, eventId: string) {
+  track(event, params, eventId);
+}
+
+export function trackMetaCustom(event: string, params: Record<string, unknown>, eventId: string) {
+  if (!PIXEL_ID) return;
+  onTrackingAllowed(() => {
+    initMetaPixel();
+    window.fbq?.("trackCustom", event, params, { eventID: eventId });
   });
 }
 

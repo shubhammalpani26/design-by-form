@@ -14,6 +14,8 @@ import { template as originalsPreviewSaved } from './originals-preview-saved.tsx
 import { template as originalsPreviewReminder } from './originals-preview-reminder.tsx'
 import { template as socialQueueAlert } from './social-queue-alert.tsx'
 import { template as referralSaleEarned } from './referral-sale-earned.tsx'
+import { savedTemplate as auKeepsakePreviewSaved, reminderTemplate as auKeepsakePreviewReminder } from './au-keepsake-preview.tsx'
+import { template as auKeepsakeOrderConfirmation } from './au-keepsake-order-confirmation.tsx'
 
 export interface TemplateEntry {
   component: (props: any) => React.ReactElement
@@ -39,4 +41,7 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'originals-preview-reminder': originalsPreviewReminder,
   'social-queue-alert': socialQueueAlert,
   'referral-sale-earned': referralSaleEarned,
+  'au-keepsake-preview-saved': auKeepsakePreviewSaved,
+  'au-keepsake-preview-reminder': auKeepsakePreviewReminder,
+  'au-keepsake-order-confirmation': auKeepsakeOrderConfirmation,
 }

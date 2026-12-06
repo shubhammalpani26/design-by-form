@@ -1,0 +1,2 @@
+CREATE INDEX au_keepsake_previews_sculpture_preview_idx ON public.au_keepsake_previews (sculpture_preview_id) WHERE sculpture_preview_id IS NOT NULL;
+CREATE INDEX au_keepsake_orders_sculpture_preview_idx ON public.au_keepsake_orders (sculpture_preview_id) WHERE sculpture_preview_id IS NOT NULL;

@@ -64,6 +64,8 @@ export async function fetchRazorpayOrder(orderId: string) {
   return await call(`/orders/${encodeURIComponent(orderId)}`) as {
     id: string;
     status: string;
+    amount: number;
+    currency: string;
     amount_paid: number;
   };
 }
