@@ -85,8 +85,8 @@ Deno.serve(async (req) => {
           await markAuKeepsakePaid(order.provider_order_id, paymentId, email, providerOrder.amount_paid, providerOrder.currency);
         }
       }
-      const { data: refreshed } = await admin.from("au_keepsake_orders").select("*").eq("id", order.id).single();
-      return json({ order: publicOrder(refresh) });
+      const { data: refreshed } = await admin.from("au_keepsake_orders").select("*").eq("id", order.id).maybeSingle();
+      return json({ order: publicOrder(refreshed ?? order) });
     }
 
     const customer = body.customer;
