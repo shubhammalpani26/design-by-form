@@ -2,6 +2,7 @@ import { metaTrackingContext } from "@/lib/metaPixel";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { checkoutErrors, type CheckoutDetails } from "@/lib/originalsCheckoutValidation";
+import { checkoutPhoneInternational } from "../../../supabase/functions/_shared/checkoutPhone";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -45,19 +46,6 @@ const US_STATES: { code: string; name: string }[] = [
   ["TN","Tennessee"],["TX","Texas"],["UT","Utah"],["VT","Vermont"],["VA","Virginia"],
   ["WA","Washington"],["WV","West Virginia"],["WI","Wisconsin"],["WY","Wyoming"],
 ].map(([code, name]) => ({ code, name }));
-
-/** +1 (315) 555-0134 as you type. */
-function formatUsPhone(raw: string): string {
-  const digits = raw.replace(/\D/g, "").replace(/^1/, "").slice(0, 10);
-  if (!digits) return "";
-  const a = digits.slice(0, 3), b = digits.slice(3, 6), c = digits.slice(6, 10);
-  let out = "+1";
-  if (a) out += ` (${a}`;
-  if (a.length === 3) out += ")";
-  if (b) out += ` ${b}`;
-  if (c) out += `-${c}`;
-  return out;
-}
 
 const RAZORPAY_SDK = "https://checkout.razorpay.com/v1/checkout.js";
 
@@ -208,8 +196,10 @@ export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying, onCheck
   /** Server-side order creation shared by the card window and Apple Pay. */
   const createOrder = async (): Promise<ApplePayOrder | null> => {
     if (!validate()) return null;
+    const phone = checkoutPhoneInternational(values.phone);
+    if (!phone) return null;
     const { data, error } = await supabase.functions.invoke("razorpay-checkout", {
-      body: { items, returnUrl, customer: values, promoCode: promo?.code ?? null, tracking: metaTrackingContext() },
+      body: { items, returnUrl, customer: { ...values, phone }, promoCode: promo?.code ?? null, tracking: metaTrackingContext() },
     });
     if (error || data?.error || !data?.providerOrderId) {
       let detail = data?.error;
@@ -341,12 +331,12 @@ export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying, onCheck
           {fieldError("name")}
         </div>
         <div>
-          <Label htmlFor="rp-phone" className="text-xs text-muted-foreground">Phone (optional)</Label>
-          <Input id="rp-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+1 (315) 555-0134"
-            value={values.phone} onChange={(e) => set("phone", formatUsPhone(e.target.value))}
+          <Label htmlFor="rp-phone" className="text-xs text-muted-foreground">Phone</Label>
+          <Input id="rp-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+1 (315) 555-0134" required aria-required="true" aria-describedby="rp-phone-note"
+            value={values.phone} onChange={(e) => set("phone", e.target.value)}
             className="mt-1 rounded-none" />
           {fieldError("phone")}
-          <p className="mt-1 text-[11px] text-muted-foreground">Optional here. Card checkout may ask for your mobile number; adding it now saves a step.</p>
+          <p id="rp-phone-note" className="mt-1 text-[11px] text-muted-foreground">For delivery updates only.</p>
         </div>
         <div className="sm:col-span-2">
           <Label htmlFor="rp-zip" className="text-xs text-muted-foreground">ZIP code</Label>

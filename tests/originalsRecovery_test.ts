@@ -13,9 +13,12 @@ Deno.test("first-time guest limits still require sign-in", () => {
 Deno.test("studio capacity is not counted as a shopper preview rejection", () => {
   assertEquals(previewRecovery("We're at capacity for a moment — try again shortly.", true).rejected, false);
 });
-const details = { name: "Test Buyer", email: "qa@example.com", phone: "", line1: "123 West 23rd Street", line2: "", city: "New York", state: "NY", postalCode: "10001" };
-Deno.test("US checkout accepts a blank optional phone", () => {
+const details = { name: "Test Buyer", email: "qa@example.com", phone: "2025550147", line1: "123 West 23rd Street", line2: "", city: "New York", state: "NY", postalCode: "10001" };
+Deno.test("US checkout accepts complete delivery details", () => {
   assertEquals(checkoutErrors(details), {});
+});
+Deno.test("US checkout blocks a blank delivery phone", () => {
+  assertEquals(checkoutErrors({ ...details, phone: "" }).phone, "Add your phone number for delivery updates.");
 });
 Deno.test("missing ZIP lookup results require accessible city and state fields", () => {
   assertEquals(checkoutErrors({ ...details, city: "", state: "" }), { city: "Add your city.", state: "Choose your state." });

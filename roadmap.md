@@ -1,5 +1,10 @@
 # Roadmap
 
+## Required US delivery phone (2026-12-09)
+- [x] Require a complete phone in US checkout with “For delivery updates only.”; preserve explicit international codes and normalize local US numbers to +1
+- [x] Verify blank-phone rejection and unpaid Razorpay handoff that skips contact entry; leave AU, promo box, Christmas offer, mobile Pay and ads unchanged
+- Verified at 390×844 and 1280×1800: local US number sent as +12025550147; live provider contact prefill matched and payment options/card entry opened without the mobile-number step. Server rejected blank phone before order creation; 13 regression tests and independent review passed. No charges, AI generations, or manufacturing. Phone server update deployed; frontend needs publishing. Native Instagram/iPhone behavior remains untested.
+
 ## US shopper drop-offs (2026-12-09)
 - [x] Keep the last successful preview and Buy now available after rejected tweaks/colour changes, without forced sign-in; retain server preview limits
 - [x] Make ZIP lookup failure/slow lookup recoverable and show checkout field/payment errors in place; shared card/Apple Pay order creation and privacy-safe funnel diagnostics

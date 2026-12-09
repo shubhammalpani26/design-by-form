@@ -12,6 +12,8 @@ export function checkoutErrors(v: CheckoutDetails): Partial<Record<keyof Checkou
   if (!v.city.trim()) errors.city = "Add your city.";
   if (!v.state.trim()) errors.state = "Choose your state.";
   if (!/^\d{5}(-\d{4})?$/.test(v.postalCode.trim())) errors.postalCode = "Enter a 5-digit ZIP code.";
-  if (!checkoutPhoneIsValid(v.phone)) errors.phone = "Enter a complete phone number, or leave it blank.";
+  if (!checkoutPhoneIsValid(v.phone)) errors.phone = v.phone.trim()
+    ? "Enter a complete phone number, including the country code for numbers outside the US."
+    : "Add your phone number for delivery updates.";
   return errors;
 }

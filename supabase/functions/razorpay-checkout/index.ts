@@ -9,7 +9,7 @@ import {
 import { checkoutReminderDueAt } from "../_shared/previewEmail.ts";
 import { PRICE_BOOK, SKU_NAMES, holidayOffUsd, lineTotalUsd, quoteLine } from "../_shared/originalsPricing.ts";
 import { isPromoError, resolvePromo } from "../_shared/originalsPromo.ts";
-import { checkoutPhoneIsValid } from "../_shared/checkoutPhone.ts";
+import { checkoutPhoneInternational } from "../_shared/checkoutPhone.ts";
 
 
 const corsHeaders = {
@@ -66,7 +66,7 @@ Deno.serve(async (req) => {
     const customer = {
       name: str(c.name, 80),
       email: str(c.email, 120).toLowerCase(),
-      phone: str(c.phone, 20).replace(/[^\d+]/g, ""),
+      phone: checkoutPhoneInternational(str(c.phone, 80)),
       line1: str(c.line1, 120),
       line2: str(c.line2, 120),
       city: str(c.city, 60),
@@ -77,9 +77,9 @@ Deno.serve(async (req) => {
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(customer.email)) {
       return json({ error: "Please enter a valid email address." }, 400);
     }
-    // Phone is optional for paid and free orders; validate only when supplied.
-    if (!checkoutPhoneIsValid(customer.phone)) {
-      return json({ error: "Please enter a valid phone number." }, 400);
+    // The same mandatory E.164 normalization applies to card, Apple Pay and internal checkout.
+    if (!customer.phone) {
+      return json({ error: "Please enter a complete phone number for delivery updates." }, 400);
     }
     if (!customer.name || !customer.line1 || !customer.city || !customer.state || !customer.postalCode) {
       return json({ error: "Please complete your shipping address." }, 400);
@@ -318,7 +318,7 @@ Deno.serve(async (req) => {
       chargedCurrency,
       chargedAmount,
 
-      prefill: { name: customer.name, email: customer.email, ...(customer.phone ? { contact: customer.phone } : {}) },
+      prefill: { name: customer.name, email: customer.email, contact: customer.phone },
     });
   } catch (e) {
     console.error("razorpay-checkout error", e);
