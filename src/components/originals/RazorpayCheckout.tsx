@@ -1,7 +1,7 @@
 import { metaTrackingContext } from "@/lib/metaPixel";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { checkoutPhoneIsValid } from "../../../supabase/functions/_shared/checkoutPhone";
+import { checkoutErrors, type CheckoutDetails } from "@/lib/originalsCheckoutValidation";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +28,7 @@ interface Props {
   returnUrl: string;
   totalUsd: number;
   onPaying?: () => void;
+  onCheckoutEvent?: (event: string, metadata: Record<string, unknown>) => void;
   stickyMobile?: boolean;
 }
 
@@ -85,7 +86,7 @@ function loadRazorpay(): Promise<any> {
  * details here, create the order server-side, then open Razorpay Checkout. The
  * signed handoff is verified server-side before the buyer sees a confirmation.
  */
-export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying, stickyMobile = false }: Props) {
+export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying, onCheckoutEvent, stickyMobile = false }: Props) {
   const { toast } = useToast();
   const formRef = useRef<HTMLDivElement>(null);
   const [formVisible, setFormVisible] = useState(false);
@@ -109,21 +110,33 @@ export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying, stickyM
   const [showApt, setShowApt] = useState(false);
   const [editPlace, setEditPlace] = useState(false);
   const [lookupFailed, setLookupFailed] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof CheckoutDetails, string>>>({});
+  const [paymentError, setPaymentError] = useState<string | null>(null);
+  const paying = useRef(false);
+  const manualPlace = useRef(false);
 
 
-  const set = (key: keyof typeof values, v: string) => setValues((p) => ({ ...p, [key]: v }));
+  const set = (key: keyof typeof values, v: string) => {
+    if (key === "city" || key === "state") manualPlace.current = true;
+    if (key === "postalCode") manualPlace.current = false;
+    setValues((p) => ({ ...p, [key]: v }));
+    setFieldErrors((p) => ({ ...p, [key]: undefined }));
+    setPaymentError(null);
+  };
 
   // ZIP drives city + state so the buyer types five digits instead of three fields.
   useEffect(() => {
     const zip = values.postalCode.replace(/\D/g, "").slice(0, 5);
-    if (zip.length !== 5) { setLookupFailed(false); return; }
+    if (zip.length !== 5) { setLookupFailed(false); setLookingUp(false); return; }
     let cancelled = false;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 4000);
     setLookingUp(true);
     setLookupFailed(false);
-    fetch(`https://api.zippopotam.us/us/${zip}`)
+    fetch(`https://api.zippopotam.us/us/${zip}`, { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (cancelled) return;
+        if (cancelled || manualPlace.current) return;
         if (!d?.places?.length) { setLookupFailed(true); return; }
         const place = d.places[0];
         setValues((p) => ({
@@ -133,19 +146,33 @@ export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying, stickyM
         }));
       })
       .catch(() => { if (!cancelled) setLookupFailed(true); })
-      .finally(() => { if (!cancelled) setLookingUp(false); });
-    return () => { cancelled = true; };
+      .finally(() => { window.clearTimeout(timeout); if (!cancelled) setLookingUp(false); });
+    return () => { cancelled = true; window.clearTimeout(timeout); controller.abort(); };
   }, [values.postalCode]);
 
   const missingLabel = (): string | null => {
-    const req: [keyof typeof values, string][] = [
-      ["name", "full name"], ["email", "email"],
-      ["line1", "address"], ["city", "city"], ["state", "state"], ["postalCode", "ZIP code"],
-    ];
-    const missing = req.filter(([k]) => !values[k].trim()).map(([, l]) => l);
-    if (!checkoutPhoneIsValid(values.phone)) missing.push("valid phone number or leave it blank");
-    return missing.length ? missing.join(", ") : null;
+    const errors = Object.values(checkoutErrors(values));
+    return errors.length ? errors.join(" ") : null;
   };
+
+  const validate = () => {
+    const errors = checkoutErrors(values);
+    setFieldErrors(errors);
+    const keys = Object.keys(errors);
+    if (!keys.length) return true;
+    if (errors.city || errors.state) setEditPlace(true);
+    const ids: Record<string, string> = { name: "rp-name", email: "rp-email", phone: "rp-phone", line1: "rp-line1", city: "rp-city", state: "rp-state", postalCode: "rp-zip" };
+    requestAnimationFrame(() => {
+      const field = document.getElementById(ids[keys[0]]);
+      field?.scrollIntoView({ behavior: "smooth", block: "center" });
+      field?.focus({ preventScroll: true });
+    });
+    onCheckoutEvent?.("checkout_validation_failed", { fields: keys });
+    return false;
+  };
+
+  const fieldError = (key: keyof CheckoutDetails) => fieldErrors[key]
+    ? <p role="alert" className="mt-1 text-xs text-destructive">{fieldErrors[key]}</p> : null;
 
   const applyPromo = async () => {
     const code = promoInput.trim();
@@ -180,16 +207,17 @@ export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying, stickyM
 
   /** Server-side order creation shared by the card window and Apple Pay. */
   const createOrder = async (): Promise<ApplePayOrder | null> => {
-    const missing = missingLabel();
-    if (missing) {
-      toast({ title: "A few details missing", description: `Please add your ${missing}.`, variant: "destructive" });
-      return null;
-    }
+    if (!validate()) return null;
     const { data, error } = await supabase.functions.invoke("razorpay-checkout", {
       body: { items, returnUrl, customer: values, promoCode: promo?.code ?? null, tracking: metaTrackingContext() },
     });
     if (error || data?.error || !data?.providerOrderId) {
-      throw new Error(data?.error || "Checkout is temporarily unavailable.");
+      let detail = data?.error;
+      if (!detail && error?.context instanceof Response) {
+        const body = await error.context.json().catch(() => null);
+        detail = body?.error;
+      }
+      throw new Error(detail || "Payment couldn't open. Your details are saved here — please try again.");
     }
     return data as ApplePayOrder;
   };
@@ -203,12 +231,10 @@ export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying, stickyM
 
 
   const pay = async () => {
-    const missing = missingLabel();
-    if (missing) {
-      toast({ title: "A few details missing", description: `Please add your ${missing}.`, variant: "destructive" });
-      return;
-    }
-
+    if (paying.current || !validate()) return;
+    paying.current = true;
+    setPaymentError(null);
+    onCheckoutEvent?.("payment_attempt", {});
     setBusy(true);
     try {
       if (promo?.internalTest) {
@@ -221,22 +247,14 @@ export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying, stickyM
         window.location.href = `${returnUrl}${returnUrl.includes("?") ? "&" : "?"}group=${order.groupId}&order=${order.orderId}&provider=internal_test`;
         return;
       }
-      const [Razorpay, checkout] = await Promise.all([
+      const [Razorpay, data] = await Promise.all([
         loadRazorpay(),
-        supabase.functions.invoke("razorpay-checkout", {
-          body: { items, returnUrl, customer: values, promoCode: promo?.code ?? null, tracking: metaTrackingContext() },
-        }),
+        createOrder(),
       ]);
-
-      const { data, error } = checkout;
-      if (error || data?.error || !data?.providerOrderId) {
-        throw new Error(data?.error || "Checkout is temporarily unavailable.");
-      }
+      if (!data) { setBusy(false); return; }
 
       const sep = returnUrl.includes("?") ? "&" : "?";
       const back = `${returnUrl}${sep}group=${data.groupId}&order=${data.orderId}&provider=razorpay`;
-
-      onPaying?.();
 
       const rzp = new Razorpay({
         key: data.keyId,
@@ -284,9 +302,14 @@ export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying, stickyM
       });
 
       rzp.open();
+      onPaying?.();
     } catch (e) {
+      setPaymentError((e as Error).message);
+      onCheckoutEvent?.("payment_open_failed", { stage: "handoff" });
       toast({ title: "Payment didn't start", description: (e as Error).message, variant: "destructive" });
       setBusy(false);
+    } finally {
+      paying.current = false;
     }
   };
 
@@ -306,6 +329,7 @@ export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying, stickyM
           <Label htmlFor="rp-email" className="text-xs text-muted-foreground">Email</Label>
           <Input id="rp-email" type="email" inputMode="email" autoComplete="email" value={values.email}
             onChange={(e) => set("email", e.target.value)} className="mt-1 rounded-none" />
+          {fieldError("email")}
           <p className="mt-1 text-[11px] text-muted-foreground">
             If you get interrupted, we'll email you one link to finish. That's it.
           </p>
@@ -314,12 +338,14 @@ export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying, stickyM
           <Label htmlFor="rp-name" className="text-xs text-muted-foreground">Full name</Label>
           <Input id="rp-name" autoComplete="shipping name" value={values.name}
             onChange={(e) => set("name", e.target.value)} className="mt-1 rounded-none" />
+          {fieldError("name")}
         </div>
         <div>
           <Label htmlFor="rp-phone" className="text-xs text-muted-foreground">Phone (optional)</Label>
           <Input id="rp-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+1 (315) 555-0134"
             value={values.phone} onChange={(e) => set("phone", formatUsPhone(e.target.value))}
             className="mt-1 rounded-none" />
+          {fieldError("phone")}
         </div>
         <div className="sm:col-span-2">
           <Label htmlFor="rp-zip" className="text-xs text-muted-foreground">ZIP code</Label>
@@ -342,6 +368,11 @@ export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying, stickyM
               ) : null}
             </span>
           </div>
+          {fieldError("postalCode")}
+          <Button type="button" variant="link" className="h-auto p-0 text-xs" onClick={() => setEditPlace((v) => !v)}>
+            {editPlace ? "Hide city and state" : "Enter city and state yourself"}
+          </Button>
+          {lookingUp && <p className="mt-1 text-xs text-muted-foreground">You can enter your city and state while we check.</p>}
         </div>
         {(editPlace || lookupFailed) && (
           <>
@@ -349,11 +380,12 @@ export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying, stickyM
               <Label htmlFor="rp-city" className="text-xs text-muted-foreground">City</Label>
               <Input id="rp-city" autoComplete="shipping address-level2" value={values.city}
                 onChange={(e) => set("city", e.target.value)} className="mt-1 rounded-none" />
+              {fieldError("city")}
             </div>
             <div>
               <Label className="text-xs text-muted-foreground">State</Label>
               <Select value={values.state} onValueChange={(v) => set("state", v)}>
-                <SelectTrigger className="mt-1 rounded-none" aria-label="State">
+                <SelectTrigger id="rp-state" className="mt-1 rounded-none" aria-label="State">
                   <SelectValue placeholder="Select state" />
                 </SelectTrigger>
                 <SelectContent className="max-h-72">
@@ -362,6 +394,7 @@ export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying, stickyM
                   ))}
                 </SelectContent>
               </Select>
+              {fieldError("state")}
             </div>
           </>
         )}
@@ -369,6 +402,7 @@ export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying, stickyM
           <Label htmlFor="rp-line1" className="text-xs text-muted-foreground">Street address</Label>
           <Input id="rp-line1" autoComplete="shipping address-line1" value={values.line1}
             onChange={(e) => set("line1", e.target.value)} className="mt-1 rounded-none" />
+          {fieldError("line1")}
           {!showApt && !values.line2 && (
             <button type="button" onClick={() => setShowApt(true)}
               className="mt-2 text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground">
@@ -454,7 +488,8 @@ export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying, stickyM
         />
       )}
 
-      <Button type="button" size="lg" className="w-full rounded-none h-12" disabled={busy} onClick={() => void pay()}>
+      {paymentError && <p role="alert" className="border border-destructive/40 p-3 text-sm text-destructive">{paymentError}</p>}
+      <Button type="button" size="lg" className="w-full rounded-none h-12" disabled={busy || promoBusy} onClick={() => void pay()}>
         {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
         {promo?.internalTest ? "Create inspection order — $0" : `Pay $${payableUsd.toFixed(2)} USD`}
       </Button>

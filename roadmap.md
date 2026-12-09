@@ -1,5 +1,10 @@
 # Roadmap
 
+## US shopper drop-offs (2026-12-09)
+- [ ] Keep the last successful preview and Buy now available after rejected tweaks/colour changes, without forced sign-in
+- [ ] Make ZIP lookup failure/slow lookup recoverable and show checkout field/payment errors in place
+- [ ] Verify mobile Instagram-like checkout and preview retry recovery without charges or unnecessary generations; leave ads untouched
+
 ## Australia keepsake friction pass (2026-12-06)
 - [x] Remove duplicated product merchandising and reassurance lines; simplify low-resolution guidance
 - [x] Replace the mug mockup with the supplied blank mug and a curved, shaded print preview

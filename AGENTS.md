@@ -1,5 +1,8 @@
 # Project architecture
 
+- Failed Originals revisions retain the selected preview and its colour; sign-in is optional when a working preview exists, while server preview limits remain unchanged; why: guest limits must not force ready buyers away from checkout.
+- Originals checkout validation lives in a pure client helper, with manual city/state entry always accessible and bounded ZIP lookup; why: third-party address lookup must not strand buyers behind invisible required fields.
+
 - Keep product-specific editorial comparisons in the product page and upload guidance beside the upload control, so merchandising does not alter preview generation or checkout behavior.
 - On photo-based Originals pages, show upload before optional personalization controls; why: visitors can start with their photo without losing access to lettering and colour choices.
 - Originals lettering goes only on the plinth's flat front wall and fails into manual review if off-centre, off the flat face, or too small; why: lopsided/faint lettering must never ship silently.

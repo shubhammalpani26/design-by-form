@@ -32,6 +32,7 @@ import { suggestColorFromPhoto } from "@/lib/suggestColorFromPhoto";
 import { shippingPromise } from "@/lib/shipBy";
 import { HOLIDAY_OFFER, holidayOffUsd, salePrice, secondCopyFor } from "@/lib/originalsOffers";
 import { OfferPrice } from "@/components/originals/OfferPrice";
+import { previewRecovery } from "@/lib/originalsPreviewRecovery";
 
 
 
@@ -448,6 +449,8 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
       return;
     }
     const activeColor = overrideColor ?? colorKey;
+    const workingPreview = preview;
+    const workingColor = colorKey;
     const isTweak = Boolean(tweakText.trim());
     const isRefine = isTweak || Boolean(overrideColor);
     if (isRefine) {
@@ -485,12 +488,14 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
         },
       });
       if (error) throw new Error(await readFnError(error, "We couldn't render that one. Try a clearer photo."));
+      if (typeof data?.previewUrl !== "string" || !data.previewUrl) throw new Error("That change couldn't be made. Please try again.");
       // A revision like "Name is Hampton" renames the pet on the server; keep
       // the name box in step so it matches the render and the lettering.
       if (mode === "photo" && typeof data?.heading === "string" && data.heading !== heading) {
         setHeading(data.heading);
       }
       const next = { url: data.previewUrl, id: data.previewId ?? null, remaining: data.remaining ?? 0 };
+      setColorKey(activeColor);
       setPreview(next);
       setVersions((prev) => (isRefine ? [...prev, next] : [next]));
       if (isTweak) {
@@ -512,16 +517,29 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
       // Photo rejections (no pet, explicit) and preview limits are the system
       // working as intended — log them separately so the outage alert only
       // fires on genuine render failures.
-      const intentional = /find a pet|no pet|not allowed|can't use|cannot use|explicit|limit|429|too many|sign in/i.test(raw);
-      trackExperiment("render_progress", progressVariant, intentional ? "generate_rejected" : "generate_error", { skuSlug: sku.slug });
-      if (/sign in to keep/i.test(raw)) {
+      const recovery = previewRecovery(raw, Boolean(workingPreview));
+      trackExperiment("render_progress", progressVariant, recovery.rejected ? "generate_rejected" : "generate_error", {
+        skuSlug: sku.slug, metadata: { reason: recovery.reason, revision: isRefine, keptPreview: Boolean(workingPreview) },
+      });
+      if (workingPreview) {
+        setPreview(workingPreview);
+        setColorKey(workingColor);
+        setShowTweak(false);
+        setLimitReached(recovery.limit);
+        setErrorMsg(recovery.limit
+          ? "You've reached your free preview allowance. Your last preview is still selected — buy it below, or sign in to make more changes."
+          : "That change couldn't be made. Your last preview is still selected — you can buy it below or try another change.");
+        requestAnimationFrame(() => sizeRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+        return;
+      }
+      if (recovery.redirect) {
         // Draft (photo, details, renders) is already saved, so it survives the round trip.
         toast({ title: "Sign in to keep going", description: "Your photo and previews are saved." });
         const returnTo = window.location.pathname + window.location.search;
         window.location.href = `/auth?returnTo=${encodeURIComponent(returnTo)}`;
         return;
       }
-      const isLimit = /limit|429|too many/i.test(raw);
+      const isLimit = recovery.limit;
       setLimitReached(isLimit);
       setErrorMsg(
         isLimit
@@ -1124,6 +1142,12 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
           </div>
 
           <div className="mt-5" ref={sizeRef}>
+            {errorMsg && (
+              <div role="status" className="mb-4 border border-border bg-muted/40 p-3 text-sm">
+                <p>{errorMsg}</p>
+                {limitReached && <a className="mt-2 inline-block underline underline-offset-4" href={`/auth?returnTo=${encodeURIComponent(window.location.pathname)}`}>Sign in for more changes</a>}
+              </div>
+            )}
             <p className="text-[11px] tracking-[0.2em] uppercase text-muted-foreground">
               {sizeKey ? reveal.sizePrompt : "Choose your size to continue"}
             </p>
@@ -1238,6 +1262,7 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
                       items={basketLines.map((l) => ({ ...l, quantity: l.quantity ?? 1 }))}
                       returnUrl={`${window.location.origin}/originals/checkout/return`}
                       totalUsd={basketTotal}
+                      onCheckoutEvent={(event, metadata) => trackExperiment("reveal_screen", revealVariant, event, { skuSlug: sku.slug, metadata })}
                       onPaying={() => { payingRef.current = true; trackExperiment("reveal_screen", revealVariant, "payment_reached", { skuSlug: sku.slug, metadata: { price: basketTotal, pieces: basketCount } }); }}
                     />
 
@@ -1412,7 +1437,6 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
                     onClick={() => {
                       if (c.key === colorKey) return;
                       colorPickedRef.current = true;
-                      setColorKey(c.key);
                       trackExperiment("reveal_screen", revealVariant, "color_change", { skuSlug: sku.slug });
                       void generate("", c.key);
                     }}
