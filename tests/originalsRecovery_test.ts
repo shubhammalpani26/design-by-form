@@ -1,4 +1,4 @@
-// Run: deno test --no-check tests/originalsRecovery_test.ts
+// Run: deno test --no-check --unstable-sloppy-imports tests/originalsRecovery_test.ts
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { previewRecovery } from "../src/lib/originalsPreviewRecovery.ts";
 import { checkoutErrors } from "../src/lib/originalsCheckoutValidation.ts";

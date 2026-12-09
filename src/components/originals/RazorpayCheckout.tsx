@@ -346,6 +346,7 @@ export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying, onCheck
             value={values.phone} onChange={(e) => set("phone", formatUsPhone(e.target.value))}
             className="mt-1 rounded-none" />
           {fieldError("phone")}
+          <p className="mt-1 text-[11px] text-muted-foreground">Optional here. Card checkout may ask for your mobile number; adding it now saves a step.</p>
         </div>
         <div className="sm:col-span-2">
           <Label htmlFor="rp-zip" className="text-xs text-muted-foreground">ZIP code</Label>

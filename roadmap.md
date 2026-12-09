@@ -1,9 +1,10 @@
 # Roadmap
 
 ## US shopper drop-offs (2026-12-09)
-- [ ] Keep the last successful preview and Buy now available after rejected tweaks/colour changes, without forced sign-in
-- [ ] Make ZIP lookup failure/slow lookup recoverable and show checkout field/payment errors in place
-- [ ] Verify mobile Instagram-like checkout and preview retry recovery without charges or unnecessary generations; leave ads untouched
+- [x] Keep the last successful preview and Buy now available after rejected tweaks/colour changes, without forced sign-in; retain server preview limits
+- [x] Make ZIP lookup failure/slow lookup recoverable and show checkout field/payment errors in place; shared card/Apple Pay order creation and privacy-safe funnel diagnostics
+- [x] Verify 390×844 Instagram-like checkout and 1280×1800 preview retry recovery, with real unpaid $49 Razorpay handoff through card entry; 9 regression tests passed, no generations/charges/manufacturing, QA orders/reminders removed, ads untouched
+- Publishing required for these frontend fixes. Native Instagram/iPhone and actual card authorization were not tested; Razorpay still asks for mobile when blank and defaults to +91, despite its documented hide setting. Nyzora phone remains optional, with clear notice of the provider step.
 
 ## Australia keepsake friction pass (2026-12-06)
 - [x] Remove duplicated product merchandising and reassurance lines; simplify low-resolution guidance

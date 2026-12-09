@@ -171,6 +171,7 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
   const [sizeKey, setSizeKey] = useState<string | null>(null);
   const [secondCopy, setSecondCopy] = useState(false);
   const sizeRef = useRef<HTMLDivElement | null>(null);
+  const recoveryRef = useRef<HTMLDivElement | null>(null);
   const [checkingOut, setCheckingOut] = useState(false);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [razorpayOpen, setRazorpayOpen] = useState(false);
@@ -529,7 +530,7 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
         setErrorMsg(recovery.limit
           ? "You've reached your free preview allowance. Your last preview is still selected — buy it below, or sign in to make more changes."
           : "That change couldn't be made. Your last preview is still selected — you can buy it below or try another change.");
-        requestAnimationFrame(() => sizeRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+        requestAnimationFrame(() => recoveryRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
         return;
       }
       if (recovery.redirect) {
@@ -1142,12 +1143,6 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
           </div>
 
           <div className="mt-5" ref={sizeRef}>
-            {errorMsg && (
-              <div role="status" className="mb-4 border border-border bg-muted/40 p-3 text-sm">
-                <p>{errorMsg}</p>
-                {limitReached && <a className="mt-2 inline-block underline underline-offset-4" href={`/auth?returnTo=${encodeURIComponent(window.location.pathname)}`}>Sign in for more changes</a>}
-              </div>
-            )}
             <p className="text-[11px] tracking-[0.2em] uppercase text-muted-foreground">
               {sizeKey ? reveal.sizePrompt : "Choose your size to continue"}
             </p>
@@ -1346,6 +1341,13 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
                 <div className="mt-4 border border-border bg-secondary/40 px-3 py-2.5 text-center text-xs leading-relaxed text-muted-foreground">
                   Free remake if it's not right · Made to order in the USA · Packed safely, free US shipping
                 </div>
+
+                {errorMsg && (
+                  <div ref={recoveryRef} role="status" className="mt-4 scroll-mt-20 border border-border bg-muted/40 p-3 text-sm">
+                    <p>{errorMsg}</p>
+                    {limitReached && <a className="mt-2 inline-block underline underline-offset-4" href={`/auth?returnTo=${encodeURIComponent(window.location.pathname)}`}>Sign in for more changes</a>}
+                  </div>
+                )}
 
                 <Button
                   type="button"
@@ -1584,6 +1586,7 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
                   items={cart.items.map(cartCheckoutLine)}
                   returnUrl={`${window.location.origin}/originals/checkout/return`}
                   totalUsd={cart.total}
+                  onCheckoutEvent={(event, metadata) => trackExperiment("reveal_screen", revealVariant, event, { skuSlug: sku.slug, metadata: { ...metadata, savedOnly: true } })}
                   onPaying={() => { payingRef.current = true; trackExperiment("reveal_screen", revealVariant, "payment_reached", { skuSlug: sku.slug, metadata: { price: cart.total, pieces: cart.count, savedOnly: true } }); }}
                 />
               )}
