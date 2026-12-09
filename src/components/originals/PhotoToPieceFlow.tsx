@@ -159,6 +159,11 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
   
   const [showTweak, setShowTweak] = useState(false);
   const [tweak, setTweak] = useState("");
+  const [tweakDetails, setTweakDetails] = useState<{ heading: string; footnote: string } | null>(null);
+  const editHeading = mode === "photo" ? heading : values.heading || "";
+  const editFootnote = mode === "photo" ? footnote : values.footnote || "";
+  const letteringChanged = tweakDetails !== null &&
+    (editHeading !== tweakDetails.heading || editFootnote !== tweakDetails.footnote);
   const [basketOpen, setBasketOpen] = useState(false);
   // Bounded iteration: two adjustments max, then the piece is the piece.
   const MAX_TWEAKS = 2;
@@ -498,6 +503,7 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
       const next = { url: data.previewUrl, id: data.previewId ?? null, remaining: data.remaining ?? 0 };
       setColorKey(activeColor);
       setPreview(next);
+      setTweakDetails(null);
       setVersions((prev) => (isRefine ? [...prev, next] : [next]));
       if (isTweak) {
         setShowTweak(false);
@@ -1048,6 +1054,7 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
                     disabled={refining}
                     onClick={() => {
                       setShowTweak(true);
+                      setTweakDetails((current) => current ?? { heading: editHeading, footnote: editFootnote });
                       trackExperiment("reveal_screen", revealVariant, "tweak_open", { skuSlug: sku.slug });
                     }}
                     className="flex-1 border border-foreground/40 px-3 py-2.5 text-left text-sm hover:border-foreground disabled:opacity-50"
@@ -1081,6 +1088,21 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
                 <p className="text-[11px] tracking-[0.2em] uppercase text-muted-foreground">
                   Tell us what to change
                 </p>
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <Label htmlFor="tweak-heading" className="text-[11px] tracking-[0.2em] uppercase text-muted-foreground">Heading (optional)</Label>
+                    <Input id="tweak-heading" className="mt-2 rounded-none" placeholder="MILO"
+                      maxLength={mode === "photo" ? HEADING_MAX : sku.fields.find((f) => f.key === "heading")?.maxLength ?? HEADING_MAX}
+                      disabled={refining} value={editHeading}
+                      onChange={(e) => mode === "photo" ? setHeading(e.target.value) : setValues((v) => ({ ...v, heading: e.target.value }))} />
+                  </div>
+                  <div>
+                    <Label htmlFor="tweak-footnote" className="text-[11px] tracking-[0.2em] uppercase text-muted-foreground">Footnote (optional)</Label>
+                    <Input id="tweak-footnote" className="mt-2 rounded-none" placeholder="2014 — 2024"
+                      maxLength={FOOTNOTE_MAX} disabled={refining} value={editFootnote}
+                      onChange={(e) => mode === "photo" ? setFootnote(e.target.value) : setValues((v) => ({ ...v, footnote: e.target.value }))} />
+                  </div>
+                </div>
                 <div className="mt-3 flex flex-wrap gap-2">
                   {TWEAK_CHIPS[mode === "photo" ? "photo" : "template"].map((chip) => (
                     <button
@@ -1104,8 +1126,8 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
                 <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                   <Button
                     className="h-auto min-h-10 flex-1 whitespace-normal rounded-none py-2.5"
-                    disabled={!tweak.trim() || refining}
-                    onClick={() => void generate(tweak)}
+                    disabled={(!tweak.trim() && !letteringChanged) || refining}
+                    onClick={() => void generate(tweak.trim() || "Apply the supplied engraving details. Keep the pet, pose, layout and colour unchanged.")}
                   >
                     {refining ? <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" /> : <Wand2 className="mr-2 h-4 w-4 shrink-0" />}
                     {refining ? "Adjusting…" : "Re-render with this change"}
