@@ -105,7 +105,7 @@ export const CreatePostDialog = () => {
       // Upload image if present
       let imageUrl: string | null = null;
       if (imageFile) {
-        imageUrl = await uploadImage(profile.id);
+        imageUrl = await uploadImage(user.id); // storage rules require the uploader's own user folder
       }
 
       // Create post
