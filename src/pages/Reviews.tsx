@@ -102,7 +102,10 @@ const Reviews = () => {
 
   const uploadMedia = async (file: File, kind: "photo" | "video") => {
     const ext = file.name.split(".").pop() || kind;
-    const path = `reviews/${kind}/${Date.now()}-${Math.random()
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) throw new Error("Please sign in to add a photo or video, or submit without one.");
+    // Storage rules only allow uploads inside the uploader's own folder.
+    const path = `studio-sessions/${auth.user.id}/reviews/${kind}/${Date.now()}-${Math.random()
       .toString(36)
       .slice(2)}.${ext}`;
     const { error } = await supabase.storage
