@@ -313,10 +313,6 @@ const Reviews = () => {
                 </div>
               </div>
 
-              <p className="text-xs text-muted-foreground">
-                Reviews are checked by our team before they appear publicly.
-              </p>
-
               <Button
                 onClick={() => submitMutation.mutate()}
                 disabled={
