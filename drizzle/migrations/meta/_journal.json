@@ -211,6 +211,27 @@
       "when": 1796563103175,
       "tag": "0029_admin_read_au_keepsake_uploads",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796983431902,
+      "tag": "0030_allow_anon_text_reviews",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796983472184,
+      "tag": "0031_allow_anon_reviews_with_media",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796983489375,
+      "tag": "0032_allow_review_media_uploads",
+      "breakpoints": true
     }
   ]
 }

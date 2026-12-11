@@ -1,5 +1,11 @@
 # Roadmap
 
+## Reviews: guests can post with photos (2026-12-11)
+- [x] Let signed-out shoppers submit a review with a photo or video, matching guest ordering; every review still waits for approval
+- [x] Store review media in the existing public product folder under reviews/ (a new public folder is blocked by workspace policy); product and creator files untouched
+- [x] Verify a signed-out submission with an attached photo end-to-end and remove the test review; the 70-byte test photo could not be deleted (storage rules deny deletes)
+- Publishing required: the review upload fix and this change are not live yet.
+
 ## Required US delivery phone (2026-12-09)
 - [x] Require a complete phone in US checkout with “For delivery updates only.”; preserve explicit international codes and normalize local US numbers to +1
 - [x] Verify blank-phone rejection and unpaid Razorpay handoff that skips contact entry; leave AU, promo box, Christmas offer, mobile Pay and ads unchanged

@@ -1,5 +1,4 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { useState } from "react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { Button } from "@/components/ui/button";
@@ -79,23 +78,6 @@ const Reviews = () => {
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [videoFile, setVideoFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [user, setUser] = useState<{ id: string } | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (active) setUser(session?.user ?? null);
-    });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setUser(session?.user ?? null);
-      }
-    );
-    return () => {
-      active = false;
-      subscription.unsubscribe();
-    };
-  }, []);
 
   const { data: reviews, isLoading } = useQuery({
     queryKey: ["brand-reviews"],
@@ -120,10 +102,8 @@ const Reviews = () => {
 
   const uploadMedia = async (file: File, kind: "photo" | "video") => {
     const ext = file.name.split(".").pop() || kind;
-    const { data: auth } = await supabase.auth.getUser();
-    if (!auth.user) throw new Error("Please sign in to add a photo or video, or submit without one.");
-    // Storage rules only allow uploads inside the uploader's own folder.
-    const path = `studio-sessions/${auth.user.id}/reviews/${kind}/${Date.now()}-${Math.random()
+    // Storage rules allow review media under the reviews/ prefix, signed in or not.
+    const path = `reviews/${kind}/${Date.now()}-${Math.random()
       .toString(36)
       .slice(2)}.${ext}`;
     const { error } = await supabase.storage
@@ -221,20 +201,8 @@ const Reviews = () => {
             </Button>
           </div>
 
-          {/* Submission form — sign-in is required to post */}
-          {showForm && !user && (
-            <div className="mt-8 max-w-2xl border border-border p-6 space-y-4">
-              <p className="text-sm leading-relaxed">
-                Please sign in to leave a review. It keeps the page free of
-                spam and lets us mark reviews from real purchases.
-              </p>
-              <Button asChild className="w-full sm:w-auto">
-                <Link to="/auth?returnTo=/reviews">Sign in to review</Link>
-              </Button>
-            </div>
-          )}
-
-          {showForm && user && (
+          {/* Submission form */}
+          {showForm && (
             <div className="mt-8 max-w-2xl border border-border p-6 space-y-5">
               <div>
                 <label className="block text-sm font-medium mb-2">
