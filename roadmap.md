@@ -7,7 +7,7 @@
 
 ## Monument BAILEY revision (2026-12-14)
 - [x] Confirm BAILEY and submit one four-still Kling batch with a single-colour cream dachshund and the attached sculpture rules (8 Kling credits)
-- [ ] Retrieve and inspect existing job AbweCRc6WQJ7-rXNLcqKT2OgSXCZxzca5LUxlTo0vypcluai74rFibBRW5xPTfZgoASNiaSW; save four stills and approval board to the evergreen collection; never resubmit automatically
+- [x] Retrieve and inspect the existing BAILEY job; all four stills and the approval board saved to the evergreen collection; lettering and cream dog checked, minor continuity drift and indoor opening flagged; no resubmission
 - Monument video waits for still approval; live ads and publishing remain untouched
 
 ## Evergreen Kling creatives (2026-12-14)
@@ -15,7 +15,8 @@
 - [x] Confirm Kling balance: 1,530; locate real black-cat, pug, golden and white-dog finished-piece references; leave ads, posting and live app untouched
 - [x] Download and inspect all eight completed Kling scene stills (16 credits total), add them to the evergreen approval collection, and show two five-beat boards. No TT-table photos supplied; stepped monument base and village continuity flagged, no retries.
 - [x] Owner approved invented ultra-realistic Kling dachshund renders instead of TT-table references; physical fidelity/size not verified against a shipped piece
-- [ ] Generate two videos only after scene-still approval and generation cost confirmation; no posting or ad activation authorised
+- [x] Complete approved Reaction ladder as a 10-second video with the 2-second From $59 ending, saved to the approval collection
+- [ ] Monument video waits for approval of the BAILEY stills; no posting or ad activation authorised
 
 ## Reviews: guests can post with photos (2026-12-11)
 - [x] Let signed-out shoppers submit a review with a photo or video, matching guest ordering; every review still waits for approval
