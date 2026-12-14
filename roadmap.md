@@ -1,5 +1,8 @@
 # Roadmap
 
+## Pet-page real-photo gallery (2026-12-14)
+- [x] Replace all TT-table gallery photos with the existing wire-free Nyra/Nalaa console, coffee-table and studio photos; both pet pages verified at 1280×1800 and 390×844, all three images load. No generation, checkout or ad changes; publishing waits for owner.
+
 ## Evergreen Kling creatives (2026-12-14)
 - [x] Prepare and visually inspect two no-generation-credit approval boards: Reaction ladder and The monument, each 10s with five 2s beats, vertical 9:16 and From $59 ending
 - [x] Confirm Kling balance: 1,530; locate real black-cat, pug, golden and white-dog finished-piece references; leave ads, posting and live app untouched
