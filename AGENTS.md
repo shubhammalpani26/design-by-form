@@ -1,6 +1,6 @@
 # Project architecture
 
-- Failed Originals revisions retain the selected preview and its colour; sign-in is optional when a working preview exists, while server preview limits remain unchanged; why: guest limits must not force ready buyers away from checkout.
+- Failed Originals revisions retain the selected preview and its colour; a guest revision must name a completed preview on the same product and network, and does not consume another initial-preview allowance; why: ready buyers must not be forced into sign-in, while new guest photos keep their daily cap.
 - Originals checkout validation lives in a pure client helper, with manual city/state entry always accessible and bounded ZIP lookup; why: third-party address lookup must not strand buyers behind invisible required fields.
 - US Originals phone validation and E.164 normalization share `checkoutPhone.ts` in browser and server, with complete numbers passed to every Razorpay path; why: a local US number must never open an India-default contact step.
 
@@ -35,4 +35,4 @@
 - Funnels skip "size_select" (size is pre-picked); holdback answers store no personal data; why: size is optional, answers stay anonymous.
 - Referral earnings use an admin-only order-triggered ledger; codes and payments change through guarded RPCs, and gift files retain shared snapshots; why: payouts stay auditable without sending money or orders.
 
-- RealPiecesGallery reuses the owner-approved wire-free asset pointers from the AU gallery, never TT-table images; why: pet product pages must use polished existing finished-piece photography without new generation.
+- RealPiecesGallery and RealPieceInColour use the eight polished makeovers of the real finished-piece references; preserve the piece while replacing TT-table backgrounds/wires, and describe the settings as refreshed rather than unedited; why: shoppers need realistic colour and finished-piece references without the poor workshop presentation.

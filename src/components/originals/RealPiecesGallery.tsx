@@ -1,27 +1,34 @@
-import nyraNalaa from "@/assets/au-keepsakes/au-nyra-nalaa-console.jpg.asset.json";
-import nalaa from "@/assets/au-keepsakes/au-nalaa-coffee-table.jpg.asset.json";
-import nyra from "@/assets/au-keepsakes/au-nyra-studio-engraved.jpg.asset.json";
+import pugSand from "@/assets/real-pieces-polished/pug-sand-console.jpg.asset.json";
+import dogSlate from "@/assets/real-pieces-polished/dog-slate-stone.jpg.asset.json";
+import goldenSand from "@/assets/real-pieces-polished/golden-sand-walnut.jpg.asset.json";
+import catCharcoal from "@/assets/real-pieces-polished/cat-charcoal-mantel.jpg.asset.json";
+import goldenBone from "@/assets/real-pieces-polished/golden-bone-travertine.jpg.asset.json";
+import rabbitBlush from "@/assets/real-pieces-polished/rabbit-blush-oak.jpg.asset.json";
+import catMarble from "@/assets/real-pieces-polished/cat-marble-stone.jpg.asset.json";
+import cockatielSand from "@/assets/real-pieces-polished/cockatiel-sand-console.jpg.asset.json";
 import { Camera } from "lucide-react";
 
-/**
- * Owner-approved, wire-free finished-piece photos shared with the AU gallery.
- * Never substitute TT-table photos or present these as customer reviews.
- */
+/** Real finished-piece references, restyled to remove the original workshop setting. */
 const PIECES = [
-  { src: nyraNalaa.url, label: "Nyra & Nalaa", alt: "Nyra and Nalaa sculptures displayed together on a console" },
-  { src: nalaa.url, label: "Nalaa", alt: "Nalaa sculpture displayed on a coffee table" },
-  { src: nyra.url, label: "Nyra", alt: "Nyra sculpture with engraved name in a studio photograph" },
+  { src: pugSand.url, label: "Pug · Sand", alt: "Sand pug finished sculpture on a pale oak console" },
+  { src: dogSlate.url, label: "Dog · Slate Grey", alt: "Slate grey dog finished sculpture on a stone side table" },
+  { src: goldenSand.url, label: "Golden retriever · Sand", alt: "Sand golden retriever finished sculpture on a walnut shelf" },
+  { src: catCharcoal.url, label: "Cat · Charcoal", alt: "Charcoal cat finished sculpture on a cream mantel" },
+  { src: goldenBone.url, label: "Golden retriever · Bone White", alt: "Bone white golden retriever finished sculpture on a travertine console" },
+  { src: rabbitBlush.url, label: "Rabbit · Blush", alt: "Blush pink rabbit finished sculpture on a pale oak table" },
+  { src: catMarble.url, label: "Long-haired cat · Marble", alt: "Marble long-haired cat finished sculpture on a stone shelf" },
+  { src: cockatielSand.url, label: "Cockatiel · Sand", alt: "Sand cockatiel finished sculpture on a light wood console" },
 ];
 
 export const RealPiecesGallery = ({ className }: { className?: string }) => (
   <div className={className}>
     <h2 className="text-xl font-light tracking-tight">Real pieces, real photos</h2>
-    <p className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
-      <Camera className="h-3.5 w-3.5 shrink-0" /> Finished sculptures, photographed as they are. Dogs, cats, birds, rabbits — any pet.
+    <p className="mt-2 flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
+      <Camera className="mt-0.5 h-3.5 w-3.5 shrink-0" /> Real finished pieces, presented in refreshed home settings. Dogs, cats, birds, rabbits — any pet.
     </p>
-    <div className="mt-5 grid grid-cols-2 gap-px border border-border bg-border md:grid-cols-3">
-      {PIECES.map((p, i) => (
-        <figure key={i} className="bg-background">
+    <div className="mt-5 grid grid-cols-2 gap-px border border-border bg-border md:grid-cols-4">
+      {PIECES.map((p) => (
+        <figure key={p.src} className="bg-background">
           <img
             src={p.src}
             alt={p.alt}

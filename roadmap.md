@@ -1,7 +1,9 @@
 # Roadmap
 
-## Pet-page real-photo gallery (2026-12-14)
-- [x] Replace all TT-table gallery photos with the existing wire-free Nyra/Nalaa console, coffee-table and studio photos; both pet pages verified at 1280×1800 and 390×844, all three images load. No generation, checkout or ad changes; publishing waits for owner.
+## Pet-page photo makeover + render conversion (2026-12-14)
+- [x] Turn all eight existing finished-piece photos into polished references and use them in the gallery and selected-colour photo; desktop/mobile assets verified
+- [x] Let guests revise an existing render's colour without sign-in while preserving initial-preview limits; size changes remain render-free; server deployed and mocked browser path verified
+- [x] Trace reveal-screen exits: 18/47 sessions had no later deliberate action, but 10 have later render-success records, so the cohort is mixed; no holdback answers exist, mobile Buy is below the first reveal viewport, and motive remains unproven
 
 ## Evergreen Kling creatives (2026-12-14)
 - [x] Prepare and visually inspect two no-generation-credit approval boards: Reaction ladder and The monument, each 10s with five 2s beats, vertical 9:16 and From $59 ending

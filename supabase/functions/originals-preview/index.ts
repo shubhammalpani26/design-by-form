@@ -4,6 +4,7 @@ import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { PLINTH_SHAPE } from "../_shared/plinthPrompt.ts";
 import { nameFromRevision } from "../_shared/revisionName.ts";
 import { auPreviewAllowance, hashAuIp, requestIp } from "../_shared/auPreviewUsage.ts";
+import { guestPreviewsRemaining, isExistingGuestRevision } from "../_shared/previewRevision.ts";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -111,6 +112,7 @@ Deno.serve(async (req) => {
     // Admins render unlimited previews (internal testing, content shoots).
     let unlimited = false;
     let used = 0;
+    let guestRevision = false;
     if (userId) {
       const { data: isAdmin } = await admin.rpc("has_role", { _user_id: userId, _role: "admin" });
       unlimited = isAdmin === true;
@@ -131,7 +133,21 @@ Deno.serve(async (req) => {
       }
     } else {
       if (!unlimited && !userId) {
-        // Guests get 2 renders per network per day, then must sign in.
+        // A colour change or tweak belongs to an existing render, not a new
+        // initial-preview slot. The unguessable preview id alone is not enough:
+        // it must belong to this guest network and the same product.
+        const revisionOf = typeof body.revisionOf === "string" ? body.revisionOf : "";
+        if (/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(revisionOf)) {
+          const { data: parent } = await admin
+            .from("originals_previews")
+            .select("sku_slug, ip_hash, user_id, preview_image_url")
+            .eq("id", revisionOf)
+            .maybeSingle();
+          guestRevision = isExistingGuestRevision(parent, skuSlug, ipHash);
+        }
+
+        // Guests get 2 initial renders per network per day, then must sign in
+        // for a new photo. Revisions of their existing render stay available.
         const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
         const { count: guestCount } = await admin
           .from("originals_previews")
@@ -143,7 +159,8 @@ Deno.serve(async (req) => {
           // count toward the cap.
           .or("photo_screen.is.null,photo_screen.not.like.rejected%")
           .gte("created_at", since);
-        if ((guestCount ?? 0) >= 2) {
+        used = guestCount ?? 0;
+        if (used >= 2 && !guestRevision) {
           return json({
             error: "Sign in to keep creating previews — it's free and keeps your renders saved.",
             code: "SIGNIN_REQUIRED",
@@ -448,7 +465,11 @@ Deno.serve(async (req) => {
       previewId: row?.id ?? null,
       previewUrl,
       sourceUrl,
-      remaining: unlimited ? null : Math.max(0, FREE_PREVIEWS_PER_DAY - used - 1),
+      remaining: unlimited
+        ? null
+        : auChannel || userId
+          ? Math.max(0, FREE_PREVIEWS_PER_DAY - used - 1)
+          : guestPreviewsRemaining(used, guestRevision),
       // Lets the page show the name the render (and the lettering) now uses.
       heading: typeof personalization.heading === "string" ? personalization.heading : null,
     });

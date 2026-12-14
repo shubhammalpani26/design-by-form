@@ -491,6 +491,7 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
             ...(isTweak ? { tweak: tweakText.trim() } : {}),
           },
           ...(mode === "photo" && photo ? { sourceImage: photo.dataUrl } : {}),
+          ...(isRefine && workingPreview?.id ? { revisionOf: workingPreview.id } : {}),
         },
       });
       if (error) throw new Error(await readFnError(error, "We couldn't render that one. Try a clearer photo."));
@@ -532,10 +533,8 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
         setPreview(workingPreview);
         setColorKey(workingColor);
         setShowTweak(false);
-        setLimitReached(recovery.limit);
-        setErrorMsg(recovery.limit
-          ? "You've reached your free preview allowance. Your last preview is still selected — buy it below, or sign in to make more changes."
-          : "That change couldn't be made. Your last preview is still selected — you can buy it below or try another change.");
+        setLimitReached(false);
+        setErrorMsg("That change couldn't be made. Your last preview is still selected — you can buy it below or try another change.");
         requestAnimationFrame(() => recoveryRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
         return;
       }

@@ -3,24 +3,21 @@ import { useState } from "react";
 import { Camera } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { findOriginalsColor } from "@/lib/originalsColors";
-import pug from "@/assets/real-pieces/01-pug-front.jpg";
-import greyDog from "@/assets/real-pieces/03-white-dog-front.jpg";
-import blackCat from "@/assets/real-pieces/08-black-cat.jpg";
-import creamGolden from "@/assets/real-pieces/09-golden-cream.jpg";
-import rabbit from "@/assets/real-pieces/10-rabbit-front.jpg";
-import marbleCat from "@/assets/real-pieces/12-fluffy-cat-front.jpg";
+import pug from "@/assets/real-pieces-polished/pug-sand-console.jpg.asset.json";
+import greyDog from "@/assets/real-pieces-polished/dog-slate-stone.jpg.asset.json";
+import blackCat from "@/assets/real-pieces-polished/cat-charcoal-mantel.jpg.asset.json";
+import creamGolden from "@/assets/real-pieces-polished/golden-bone-travertine.jpg.asset.json";
+import rabbit from "@/assets/real-pieces-polished/rabbit-blush-oak.jpg.asset.json";
+import marbleCat from "@/assets/real-pieces-polished/cat-marble-stone.jpg.asset.json";
 
-/**
- * One real, finished piece per colour (light crop/colour only, no AI edits),
- * shown beside the price so shoppers see what actually arrives.
- */
+/** One finished-piece reference per colour, with the workshop setting refreshed. */
 const REAL_BY_COLOUR: Record<string, { src: string; pet: string }> = {
-  bone: { src: creamGolden, pet: "golden retriever" },
-  charcoal: { src: blackCat, pet: "cat" },
-  marble: { src: marbleCat, pet: "long-haired cat" },
-  slate: { src: greyDog, pet: "dog" },
-  sand: { src: pug, pet: "pug" },
-  blush: { src: rabbit, pet: "rabbit" },
+  bone: { src: creamGolden.url, pet: "golden retriever" },
+  charcoal: { src: blackCat.url, pet: "cat" },
+  marble: { src: marbleCat.url, pet: "long-haired cat" },
+  slate: { src: greyDog.url, pet: "dog" },
+  sand: { src: pug.url, pet: "pug" },
+  blush: { src: rabbit.url, pet: "rabbit" },
 };
 
 interface Props {
@@ -63,7 +60,7 @@ export const RealPieceInColour = ({ colorKey, sizeLabel, price, regular }: Props
           </p>
           <p className="mt-1 flex items-start gap-1.5 text-[11px] leading-snug text-muted-foreground">
             <Camera className="mt-px h-3 w-3 shrink-0" />
-            A real finished piece in {colour.label}, photographed as it arrived. Yours is made the same way.
+            A real finished piece in {colour.label}, shown in a refreshed setting. Yours is made the same way.
           </p>
         </div>
       </div>
@@ -79,7 +76,7 @@ export const RealPieceInColour = ({ colorKey, sizeLabel, price, regular }: Props
             className="w-full object-contain"
           />
           <p className="text-xs text-muted-foreground">
-            Unedited apart from light and crop. You'll see the fine layer lines of a real print up close.
+            Based on a real finished piece, with the setting and lighting refreshed. You'll see the fine layer lines of a real print up close.
           </p>
         </DialogContent>
       </Dialog>
