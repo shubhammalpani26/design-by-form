@@ -3,8 +3,8 @@
 ## Evergreen Kling creatives (2026-12-14)
 - [x] Prepare and visually inspect two no-generation-credit approval boards: Reaction ladder and The monument, each 10s with five 2s beats, vertical 9:16 and From $59 ending
 - [x] Confirm Kling balance: 1,530; locate real black-cat, pug, golden and white-dog finished-piece references; leave ads, posting and live app untouched
-- [ ] Generate production scene stills only after explicit permission to spend Kling credits (existing photos/diagrams are not generated scene stills)
-- [ ] Obtain real finished dachshund reference and confirm the literal 4-inch size before producing The monument
+- [ ] Finish and inspect two approved four-image Kling 2K scene-still batches (16 Kling credits submitted); no TT-table photos or references supplied. Tracking is saved in Files: videos/nyzora-evergreen/stills-v1/production-notes.md
+- [x] Owner approved invented ultra-realistic Kling dachshund renders instead of TT-table references; physical fidelity/size not verified against a shipped piece
 - [ ] Generate two videos only after scene-still approval and generation cost confirmation; no posting or ad activation authorised
 
 ## Reviews: guests can post with photos (2026-12-11)
