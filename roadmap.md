@@ -1,5 +1,12 @@
 # Roadmap
 
+## Evergreen Kling creatives (2026-12-14)
+- [x] Prepare and visually inspect two no-generation-credit approval boards: Reaction ladder and The monument, each 10s with five 2s beats, vertical 9:16 and From $59 ending
+- [x] Confirm Kling balance: 1,530; locate real black-cat, pug, golden and white-dog finished-piece references; leave ads, posting and live app untouched
+- [ ] Generate production scene stills only after explicit permission to spend Kling credits (existing photos/diagrams are not generated scene stills)
+- [ ] Obtain real finished dachshund reference and confirm the literal 4-inch size before producing The monument
+- [ ] Generate two videos only after scene-still approval and generation cost confirmation; no posting or ad activation authorised
+
 ## Reviews: guests can post with photos (2026-12-11)
 - [x] Let signed-out shoppers submit a review with a photo or video, matching guest ordering; every review still waits for approval
 - [x] Store review media in the existing public product folder under reviews/ (a new public folder is blocked by workspace policy); product and creator files untouched
