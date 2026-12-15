@@ -8,7 +8,7 @@
 ## Monument BAILEY revision (2026-12-15)
 - [x] Confirm BAILEY and submit one four-still Kling batch with a single-colour cream dachshund and the attached sculpture rules (8 Kling credits)
 - [x] Retrieve and inspect the existing BAILEY job; all four stills and the approval board saved to the evergreen collection; lettering and cream dog checked, minor continuity drift and indoor opening flagged; no resubmission
-- [ ] Retrieve and inspect the two requested replacements: a copper-brown dachshund with visible fur in the sniff and owner shots, distinct from the bone-white BAILEY sculpture (4 Kling credits); save both and an approval board to the evergreen collection
+- [x] Retrieved and inspected the two requested replacements: a copper-brown dachshund with visible fur in the sniff and owner shots, distinct from the bone-white BAILEY sculpture (4 Kling credits); save both and an approval board to the evergreen collection
 - Monument video waits for approval of the replacement stills; live ads and publishing remain untouched
 
 ## Evergreen Kling creatives (2026-12-14)
