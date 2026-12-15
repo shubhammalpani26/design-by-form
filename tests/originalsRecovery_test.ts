@@ -4,14 +4,26 @@ import { previewRecovery } from "../src/lib/originalsPreviewRecovery.ts";
 import { checkoutErrors } from "../src/lib/originalsCheckoutValidation.ts";
 
 Deno.test("guest limit after a working preview never forces a redirect", () => {
-  assertEquals(previewRecovery("Sign in to keep creating previews", true).redirect, false);
-  assertEquals(previewRecovery("Sign in to keep creating previews", true).reason, "signin_required");
+  const recovery = previewRecovery("Sign in to keep creating previews", true);
+  assertEquals(recovery.redirect, false);
+  assertEquals(recovery.reason, "signin_required");
+  assertEquals(recovery.limit, true);
+  assertEquals(recovery.keptPreviewMessage.includes("free preview allowance"), true);
+  assertEquals(recovery.keptPreviewMessage.includes("still selected"), true);
+});
+Deno.test("account limit during a tweak explains the limit instead of suggesting another change", () => {
+  const recovery = previewRecovery("You've used your free previews for today. Order a piece to keep going, or come back tomorrow.", true);
+  assertEquals(recovery.limit, true);
+  assertEquals(recovery.keptPreviewMessage, "You've reached your free preview allowance. Your last preview is still selected — buy it below, or sign in to make more changes.");
 });
 Deno.test("first-time guest limits still require sign-in", () => {
   assertEquals(previewRecovery("Sign in to keep creating previews", false).redirect, true);
 });
 Deno.test("studio capacity is not counted as a shopper preview rejection", () => {
-  assertEquals(previewRecovery("We're at capacity for a moment — try again shortly.", true).rejected, false);
+  const recovery = previewRecovery("We're at capacity for a moment — try again shortly.", true);
+  assertEquals(recovery.rejected, false);
+  assertEquals(recovery.limit, false);
+  assertEquals(recovery.keptPreviewMessage, "That change couldn't be made. Your last preview is still selected — you can buy it below or try another change.");
 });
 const details = { name: "Test Buyer", email: "qa@example.com", phone: "2025550147", line1: "123 West 23rd Street", line2: "", city: "New York", state: "NY", postalCode: "10001" };
 Deno.test("US checkout accepts complete delivery details", () => {

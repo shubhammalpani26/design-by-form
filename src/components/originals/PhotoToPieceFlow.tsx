@@ -533,8 +533,8 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
         setPreview(workingPreview);
         setColorKey(workingColor);
         setShowTweak(false);
-        setLimitReached(false);
-        setErrorMsg("That change couldn't be made. Your last preview is still selected — you can buy it below or try another change.");
+        setLimitReached(recovery.limit);
+        setErrorMsg(recovery.keptPreviewMessage);
         requestAnimationFrame(() => recoveryRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
         return;
       }
