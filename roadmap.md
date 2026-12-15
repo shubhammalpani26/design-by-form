@@ -5,10 +5,11 @@
 - [x] Let guests revise an existing render's colour without sign-in while preserving initial-preview limits; size changes remain render-free; server deployed and mocked browser path verified
 - [x] Trace reveal-screen exits: 18/47 sessions had no later deliberate action, but 10 have later render-success records, so the cohort is mixed; no holdback answers exist, mobile Buy is below the first reveal viewport, and motive remains unproven
 
-## Monument BAILEY revision (2026-12-14)
+## Monument BAILEY revision (2026-12-15)
 - [x] Confirm BAILEY and submit one four-still Kling batch with a single-colour cream dachshund and the attached sculpture rules (8 Kling credits)
 - [x] Retrieve and inspect the existing BAILEY job; all four stills and the approval board saved to the evergreen collection; lettering and cream dog checked, minor continuity drift and indoor opening flagged; no resubmission
-- Monument video waits for still approval; live ads and publishing remain untouched
+- [ ] Retrieve and inspect the two requested replacements: a copper-brown dachshund with visible fur in the sniff and owner shots, distinct from the bone-white BAILEY sculpture (4 Kling credits); save both and an approval board to the evergreen collection
+- Monument video waits for approval of the replacement stills; live ads and publishing remain untouched
 
 ## Evergreen Kling creatives (2026-12-14)
 - [x] Prepare and visually inspect two no-generation-credit approval boards: Reaction ladder and The monument, each 10s with five 2s beats, vertical 9:16 and From $59 ending
