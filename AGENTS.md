@@ -36,3 +36,4 @@
 - Referral earnings use an admin-only order-triggered ledger; codes and payments change through guarded RPCs, and gift files retain shared snapshots; why: payouts stay auditable without sending money or orders.
 
 - RealPiecesGallery and RealPieceInColour use the eight polished makeovers of the real finished-piece references; preserve the piece while replacing TT-table backgrounds/wires, and describe the settings as refreshed rather than unedited; why: shoppers need realistic colour and finished-piece references without the poor workshop presentation.
+- Review photos/videos upload through a one-time link from `review-media-upload` (server picks the `reviews/` path, checks type and size); browsers get no write rule on the public bucket; why: guests may attach media, but an open storage write rule lets anyone add files.

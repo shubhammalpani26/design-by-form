@@ -101,17 +101,27 @@ const Reviews = () => {
     : 0;
 
   const uploadMedia = async (file: File, kind: "photo" | "video") => {
-    const ext = file.name.split(".").pop() || kind;
-    // Storage rules allow review media under the reviews/ prefix, signed in or not.
-    const path = `reviews/${kind}/${Date.now()}-${Math.random()
-      .toString(36)
-      .slice(2)}.${ext}`;
-    const { error } = await supabase.storage
+    // The server issues a one-time upload link and picks the storage path.
+    const { data, error } = await supabase.functions.invoke("review-media-upload", {
+      body: {
+        kind,
+        extension: (file.name.split(".").pop() || "").toLowerCase(),
+        contentType: file.type,
+        size: file.size,
+      },
+    });
+    if (error || !data?.token) {
+      let message = data?.error as string | undefined;
+      if (!message && error && "context" in error) {
+        message = (await (error as any).context?.json?.().catch(() => null))?.error;
+      }
+      throw new Error(message || `Could not upload your ${kind}. Please try again.`);
+    }
+    const { error: uploadError } = await supabase.storage
       .from("product-images")
-      .upload(path, file, { upsert: false });
-    if (error) throw error;
-    const { data } = supabase.storage.from("product-images").getPublicUrl(path);
-    return data.publicUrl;
+      .uploadToSignedUrl(data.path, data.token, file, { contentType: file.type });
+    if (uploadError) throw new Error(`Could not upload your ${kind}. Please try again.`);
+    return data.publicUrl as string;
   };
 
   const submitMutation = useMutation({

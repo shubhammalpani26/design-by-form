@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "Anyone can upload review media" ON storage.objects;

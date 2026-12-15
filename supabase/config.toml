@@ -143,3 +143,6 @@ verify_jwt = false
 
 [functions.originals-my-previews]
 verify_jwt = false
+
+[functions.review-media-upload]
+verify_jwt = false

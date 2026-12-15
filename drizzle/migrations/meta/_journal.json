@@ -232,6 +232,13 @@
       "when": 1796983489375,
       "tag": "0032_allow_review_media_uploads",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797366844689,
+      "tag": "0033_drop_anon_review_media_upload_policy",
+      "breakpoints": true
     }
   ]
 }
