@@ -6,6 +6,7 @@
 - [x] "Finished pieces" gallery and Iggy the Golden Girl video placed beside reviews
 - [x] Phone Buy bar fixed as soon as the render shows; all three sizes with prices before the render
 - Waiting on owner: five partners submit reviews via /reviews, then approve + mark complimentary in admin; publish
+- [ ] Monument video: owner approved the Sand-finish stills; Kling job submitted (120 credits) — retrieve, add the 2s From $59 end card, save the 10s video to the evergreen collection; do not resubmit
 - [x] Monument: BAILEY sculpture redone in Sand finish across all four stills (8 Kling credits); saved for approval, video still paused
 
 ## Pet-page photo makeover + render conversion (2026-12-14)
