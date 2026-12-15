@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { PRODUCT_PAGE_MIN_RATING } from "@/lib/reviewDisplay";
 
 export interface OriginalReview {
   id: string;
@@ -10,20 +11,25 @@ export interface OriginalReview {
   body: string;
   photo_url: string | null;
   verified_purchase: boolean;
+  complimentary: boolean;
   created_at: string;
 }
 
-/** Approved reviews for one Originals SKU, newest first. */
-export const useOriginalsReviews = (skuSlug: string) => {
+/**
+ * Approved reviews sent in through /reviews (brand_reviews), newest first.
+ * Product pages show 4- and 5-star reviews; the full list lives on /reviews.
+ */
+export const useOriginalsReviews = () => {
   const query = useQuery({
-    queryKey: ["originals-reviews", skuSlug],
+    queryKey: ["brand-reviews", "product-page"],
     queryFn: async (): Promise<OriginalReview[]> => {
       const { data, error } = await supabase
-        .from("originals_reviews")
-        .select("id, author_name, author_location, rating, title, body, photo_url, verified_purchase, created_at")
-        .eq("sku_slug", skuSlug)
+        .from("brand_reviews")
+        .select("id, author_name, author_location, rating, title, body, photo_url, verified_purchase, complimentary, created_at")
         .eq("status", "approved")
+        .gte("rating", PRODUCT_PAGE_MIN_RATING)
         .order("created_at", { ascending: false })
+        .order("id", { ascending: false })
         .limit(30);
       if (error) throw error;
       return data ?? [];
@@ -32,8 +38,5 @@ export const useOriginalsReviews = (skuSlug: string) => {
   });
 
   const reviews = query.data ?? [];
-  const count = reviews.length;
-  const average = count ? reviews.reduce((sum, r) => sum + r.rating, 0) / count : 0;
-
-  return { ...query, reviews, count, average };
+  return { ...query, reviews, count: reviews.length };
 };

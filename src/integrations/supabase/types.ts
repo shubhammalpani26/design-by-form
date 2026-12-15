@@ -455,6 +455,7 @@ export type Database = {
           author_location: string | null
           author_name: string
           body: string
+          complimentary: boolean
           created_at: string
           id: string
           photo_url: string | null
@@ -470,6 +471,7 @@ export type Database = {
           author_location?: string | null
           author_name: string
           body: string
+          complimentary?: boolean
           created_at?: string
           id?: string
           photo_url?: string | null
@@ -484,6 +486,7 @@ export type Database = {
           author_location?: string | null
           author_name?: string
           body?: string
+          complimentary?: boolean
           created_at?: string
           id?: string
           photo_url?: string | null

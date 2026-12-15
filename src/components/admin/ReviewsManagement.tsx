@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Star, Check, X, BadgeCheck, Loader2 } from "lucide-react";
+import { Star, Check, X, BadgeCheck, Loader2, Gift } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -20,6 +20,7 @@ interface AdminReview {
   photo_url: string | null;
   video_url: string | null;
   verified_purchase: boolean;
+  complimentary?: boolean;
   status: ReviewStatus;
   created_at: string;
 }
@@ -53,7 +54,16 @@ export const ReviewsManagement = () => {
         _status: filter === "all" ? null : filter,
       });
       if (error) throw error;
-      return ((data ?? []) as unknown) as AdminReview[];
+      const rows = ((data ?? []) as unknown) as AdminReview[];
+      if (rows.length === 0) return rows;
+      // The admin list function predates this flag; read it alongside.
+      const { data: flags, error: flagsError } = await supabase
+        .from("brand_reviews")
+        .select("id, complimentary")
+        .in("id", rows.map((r) => r.id));
+      if (flagsError) throw flagsError;
+      const flagged = new Set((flags ?? []).filter((f) => f.complimentary).map((f) => f.id));
+      return rows.map((r) => ({ ...r, complimentary: flagged.has(r.id) }));
 
     },
   });
@@ -63,13 +73,16 @@ export const ReviewsManagement = () => {
       id,
       status,
       verified,
+      complimentary,
     }: {
       id: string;
       status: ReviewStatus;
       verified?: boolean;
+      complimentary?: boolean;
     }) => {
-      const patch: { status: ReviewStatus; verified_purchase?: boolean } = { status };
+      const patch: { status: ReviewStatus; verified_purchase?: boolean; complimentary?: boolean } = { status };
       if (verified !== undefined) patch.verified_purchase = verified;
+      if (complimentary !== undefined) patch.complimentary = complimentary;
       const { error } = await supabase
         .from("brand_reviews")
         .update(patch)
@@ -223,6 +236,22 @@ export const ReviewsManagement = () => {
                 >
                   <BadgeCheck className="h-3.5 w-3.5 mr-1" />
                   {r.verified_purchase ? "Unverify" : "Mark verified"}
+                </Button>
+                <Button
+                  size="sm"
+                  variant={r.complimentary ? "secondary" : "ghost"}
+                  aria-pressed={!!r.complimentary}
+                  onClick={() =>
+                    updateMutation.mutate({
+                      id: r.id,
+                      status: r.status,
+                      complimentary: !r.complimentary,
+                    })
+                  }
+                  disabled={updateMutation.isPending}
+                >
+                  <Gift className="h-3.5 w-3.5 mr-1" />
+                  {r.complimentary ? "Complimentary piece ✓" : "Mark complimentary piece"}
                 </Button>
               </div>
             </div>

@@ -1,5 +1,13 @@
 # Roadmap
 
+## Product page proof + phone Buy bar (2026-12-15)
+- [x] Redo the eight finished-piece photos in eight different everyday settings with level bases; used in the gallery and selected-colour photo
+- [x] Product-page reviews read approved 4–5 star reviews from the /reviews form; admin "complimentary piece" mark added; no reviews added by us
+- [x] "Finished pieces" gallery and Iggy the Golden Girl video placed beside reviews
+- [x] Phone Buy bar fixed as soon as the render shows; all three sizes with prices before the render
+- Waiting on owner: five partners submit reviews via /reviews, then approve + mark complimentary in admin; publish
+- [x] Monument: BAILEY sculpture redone in Sand finish across all four stills (8 Kling credits); saved for approval, video still paused
+
 ## Pet-page photo makeover + render conversion (2026-12-14)
 - [x] Turn all eight existing finished-piece photos into polished references and use them in the gallery and selected-colour photo; desktop/mobile assets verified
 - [x] Let guests revise an existing render's colour without sign-in while preserving initial-preview limits; size changes remain render-free; server deployed and mocked browser path verified

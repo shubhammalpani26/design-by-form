@@ -12,6 +12,7 @@ import { Camera, Loader2, Plus, RefreshCw, ShieldCheck, ShoppingBag, Truck, Fact
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { StarRating } from "./StarRating";
 import { useOriginalsReviews } from "./useOriginalsReviews";
+import { COMPLIMENTARY_NOTE } from "@/lib/reviewDisplay";
 import { PhotoPrivacyNotice } from "./PhotoPrivacyNotice";
 import { MadeToOrderPolicy } from "./MadeToOrderPolicy";
 import { PreviewShareButton } from "./PreviewShareButton";
@@ -130,7 +131,7 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
   const revealRef = useRef<HTMLDivElement>(null);
   const pendingTweakRef = useRef<string | null>(null);
   useImperativeHandle(ref, () => ({ openPicker: () => fileRef.current?.click() }), []);
-  const { reviews, count: reviewCount, average: reviewAverage } = useOriginalsReviews(sku.slug);
+  const { reviews } = useOriginalsReviews();
   const topReview = reviews[0];
 
   const progressVariant = useMemo(() => getVariant("render_progress"), []);
@@ -765,18 +766,10 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
           </p>
           <p className="mt-3 border border-border bg-background px-3 py-2 text-xs leading-relaxed text-muted-foreground">
             {holidayOffUsd(sku.slug) > 0 && <span className="block font-medium text-foreground">{HOLIDAY_OFFER.label}</span>}
-            <OfferPrice className="text-foreground" prefix="From " regular={Math.min(...sku.sizes.map((s) => s.price))} price={salePrice(sku.slug, Math.min(...sku.sizes.map((s) => s.price)))} /> · free US shipping · ships in 7–8 business days · you see the preview before you pay
+            {sku.sizes.map((s) => (
+              <span key={s.key} className="text-foreground">{s.label} <OfferPrice regular={s.price} price={salePrice(sku.slug, s.price)} /> · </span>
+            ))}free US shipping · ships in 7–8 business days · you see the preview before you pay
           </p>
-
-          {reviewCount > 0 && (
-            <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
-              <StarRating value={reviewAverage} size={15} />
-              <span className="tabular-nums">{reviewAverage.toFixed(1)}</span>
-              <span className="text-muted-foreground">
-                from {reviewCount} {reviewCount === 1 ? "buyer" : "buyers"}
-              </span>
-            </div>
-          )}
 
           {mode === "photo" && sku.photo && (
           <>
@@ -1479,15 +1472,14 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
           {topReview ? (
             <div className="mt-5 border border-border p-4">
               <div className="flex items-center gap-2">
-                <StarRating value={reviewAverage} />
-                <span className="text-xs tabular-nums">{reviewAverage.toFixed(1)}</span>
-                <span className="text-xs text-muted-foreground">· {reviewCount} reviews</span>
+                <StarRating value={topReview.rating} />
               </div>
               <p className="mt-2 text-sm text-muted-foreground leading-relaxed">"{topReview.body}"</p>
               <p className="mt-2 text-xs text-muted-foreground">
                 {topReview.author_name}
                 {topReview.author_location ? ` · ${topReview.author_location}` : ""}
                 {topReview.verified_purchase ? " · Verified purchase" : ""}
+                {topReview.complimentary ? ` · ${COMPLIMENTARY_NOTE}` : ""}
               </p>
             </div>
           ) : (
@@ -1521,6 +1513,25 @@ export const PhotoToPieceFlow = forwardRef<PhotoToPieceFlowHandle, Props>(({ sku
             Your render is a design preview — the finished print is a solid single-colour piece with visible
             3D-print layer lines, so texture and tone will differ slightly. That's what makes it one of a kind.
           </p>
+        </div>
+      )}
+
+      {/* Phone: keep Buy in reach from the moment the render appears. */}
+      {preview && !unprintable && sizeKey && cart.count === 0 && !basketOpen && !razorpayOpen && !clientSecret && (
+        <div
+          style={{ bottom: "var(--bottom-banner-h, 0px)" }}
+          className="fixed inset-x-0 z-[101] border-t border-border bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden"
+        >
+          <Button
+            type="button"
+            size="lg"
+            className="h-12 w-full rounded-none"
+            disabled={checkingOut || refining}
+            onClick={() => void checkout()}
+          >
+            {checkingOut || refining ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+            {reveal.cta(selectedPrice)}
+          </Button>
         </div>
       )}
 

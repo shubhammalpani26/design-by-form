@@ -1,3 +1,4 @@
+import { COMPLIMENTARY_NOTE } from "@/lib/reviewDisplay";
 import { useState } from "react";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
@@ -21,6 +22,7 @@ interface BrandReview {
   photo_url: string | null;
   video_url: string | null;
   verified_purchase: boolean;
+  complimentary: boolean;
   created_at: string;
 }
 
@@ -85,7 +87,7 @@ const Reviews = () => {
       const { data, error } = await supabase
         .from("brand_reviews")
         .select(
-          "id, author_name, author_location, rating, title, body, photo_url, video_url, verified_purchase, created_at"
+          "id, author_name, author_location, rating, title, body, photo_url, video_url, verified_purchase, complimentary, created_at"
         )
         .eq("status", "approved")
         .order("created_at", { ascending: false })
@@ -405,6 +407,9 @@ const Reviews = () => {
                         <span className="inline-flex items-center gap-1 text-foreground">
                           <BadgeCheck className="h-3.5 w-3.5" /> Verified purchase
                         </span>
+                      )}
+                      {r.complimentary && (
+                        <span className="border border-border px-1.5 py-0.5">{COMPLIMENTARY_NOTE}</span>
                       )}
                       <span>
                         ·{" "}

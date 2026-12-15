@@ -3,12 +3,12 @@ import { useState } from "react";
 import { Camera } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { findOriginalsColor } from "@/lib/originalsColors";
-import pug from "@/assets/real-pieces-polished/pug-sand-console.jpg.asset.json";
-import greyDog from "@/assets/real-pieces-polished/dog-slate-stone.jpg.asset.json";
-import blackCat from "@/assets/real-pieces-polished/cat-charcoal-mantel.jpg.asset.json";
-import creamGolden from "@/assets/real-pieces-polished/golden-bone-travertine.jpg.asset.json";
-import rabbit from "@/assets/real-pieces-polished/rabbit-blush-oak.jpg.asset.json";
-import marbleCat from "@/assets/real-pieces-polished/cat-marble-stone.jpg.asset.json";
+import pug from "@/assets/finished-pieces/pug-sand-bookshelf.jpg.asset.json";
+import greyDog from "@/assets/finished-pieces/dog-slate-windowsill.jpg.asset.json";
+import blackCat from "@/assets/finished-pieces/cat-charcoal-bedside.jpg.asset.json";
+import creamGolden from "@/assets/finished-pieces/golden-bone-desk.jpg.asset.json";
+import rabbit from "@/assets/finished-pieces/rabbit-blush-entryway.jpg.asset.json";
+import marbleCat from "@/assets/finished-pieces/cat-marble-salon.jpg.asset.json";
 
 /** One finished-piece reference per colour, with the workshop setting refreshed. */
 const REAL_BY_COLOUR: Record<string, { src: string; pet: string }> = {

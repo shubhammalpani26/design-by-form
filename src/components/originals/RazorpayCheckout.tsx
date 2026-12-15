@@ -76,15 +76,6 @@ function loadRazorpay(): Promise<any> {
  */
 export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying, onCheckoutEvent, stickyMobile = false }: Props) {
   const { toast } = useToast();
-  const formRef = useRef<HTMLDivElement>(null);
-  const [formVisible, setFormVisible] = useState(false);
-  useEffect(() => {
-    const form = formRef.current;
-    if (!stickyMobile || !form) return;
-    const observer = new IntersectionObserver(([entry]) => setFormVisible(entry.isIntersecting));
-    observer.observe(form);
-    return () => observer.disconnect();
-  }, [stickyMobile]);
   const [values, setValues] = useState({
     name: "", email: "", phone: "", line1: "", line2: "", city: "", state: "", postalCode: "",
   });
@@ -304,7 +295,7 @@ export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying, onCheck
   };
 
   return (
-    <div ref={formRef} className={stickyMobile ? "space-y-4 pb-[calc(6rem+var(--bottom-banner-h,0px))] md:pb-0" : "space-y-4"}>
+    <div className={stickyMobile ? "space-y-4 pb-[calc(6rem+var(--bottom-banner-h,0px))] md:pb-0" : "space-y-4"}>
       {!promo?.internalTest && (
         <div className="flex items-start gap-3 border-y border-border bg-muted/40 px-3 py-4 text-foreground">
           <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0" aria-hidden="true" />
@@ -481,7 +472,7 @@ export function RazorpayCheckout({ items, returnUrl, totalUsd, onPaying, onCheck
         {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
         {promo?.internalTest ? "Create inspection order — $0" : `Pay $${payableUsd.toFixed(2)} USD`}
       </Button>
-      {stickyMobile && formVisible && createPortal(
+      {stickyMobile && createPortal(
         <div className="fixed inset-x-0 bottom-[var(--bottom-banner-h,0px)] z-40 border-t border-border bg-background px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
           <Button type="button" size="lg" className="h-12 w-full rounded-none" disabled={busy || promoBusy} onClick={() => void pay()}>
             {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <ShieldCheck className="mr-2 h-4 w-4" />}

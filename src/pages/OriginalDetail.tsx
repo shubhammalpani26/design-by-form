@@ -17,6 +17,7 @@ import { FounderNote } from "@/components/originals/FounderNote";
 import { ReviewsSection } from "@/components/originals/ReviewsSection";
 import { BuyerPhotoStrip } from "@/components/originals/BuyerPhotoStrip";
 import { RealPiecesGallery } from "@/components/originals/RealPiecesGallery";
+import { PartnerVideo } from "@/components/originals/PartnerVideo";
 import { getVariant, trackExperiment } from "@/lib/experiments";
 import { shippingPromise } from "@/lib/shipBy";
 import nyraPhoto from "@/assets/nyra-source-photo.jpeg.asset.json";
@@ -116,14 +117,25 @@ const OriginalDetail = () => {
         <div>
           <p className="hidden text-[11px] tracking-[0.3em] uppercase text-muted-foreground md:block">Nyzora Originals</p>
           <h1 className="text-2xl md:mt-3 md:text-4xl font-light tracking-tight">{sku.name}</h1>
-          <p className="mt-1 text-lg tabular-nums md:mt-2">
-            {sku.sizes.length > 1 ? (
-              <OfferPrice prefix="From " regular={Math.min(...sku.sizes.map((s) => s.price))} price={salePrice(sku.slug, Math.min(...sku.sizes.map((s) => s.price)))} />
-            ) : (
+          {sku.sizes.length > 1 ? (
+            <div className="mt-2 md:mt-3">
+              <ul aria-label="Sizes and prices" className="grid grid-cols-3 gap-px border border-border bg-border">
+                {sku.sizes.map((s) => (
+                  <li key={s.key} className="bg-background px-2.5 py-2">
+                    <span className="block text-sm">{s.label}</span>
+                    <span className="block text-[11px] text-muted-foreground">{s.size.replace(" tall", "")}</span>
+                    <OfferPrice className="mt-0.5 block text-base" regular={s.price} price={salePrice(sku.slug, s.price)} />
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-1.5 text-xs uppercase tracking-[0.15em] text-muted-foreground">Free US shipping on every size</p>
+            </div>
+          ) : (
+            <p className="mt-1 text-lg tabular-nums md:mt-2">
               <OfferPrice regular={sku.price} price={salePrice(sku.slug, sku.price)} />
-            )}
-            <span className="ml-2 text-xs uppercase tracking-[0.15em] text-muted-foreground">Free US shipping</span>
-          </p>
+              <span className="ml-2 text-xs uppercase tracking-[0.15em] text-muted-foreground">Free US shipping</span>
+            </p>
+          )}
           {holidayOffUsd(sku.slug) > 0 && (
             <p className="mt-1 text-xs font-medium uppercase tracking-[0.15em] text-foreground">{HOLIDAY_OFFER.label}</p>
           )}
@@ -172,9 +184,14 @@ const OriginalDetail = () => {
 
       <section className="border-t border-border">
         <div className="container mx-auto px-4 py-14 space-y-14">
-          {sku.photo && <RealPiecesGallery />}
+          <ReviewsSection />
           <BuyerPhotoStrip />
-          <ReviewsSection skuSlug={sku.slug} />
+          {sku.photo && (
+            <div className="grid gap-10 md:grid-cols-[minmax(0,15rem)_minmax(0,1fr)] md:gap-12">
+              <PartnerVideo className="mx-auto w-full max-w-[15rem] md:mx-0" />
+              <RealPiecesGallery />
+            </div>
+          )}
         </div>
       </section>
 
